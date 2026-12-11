@@ -96,7 +96,7 @@ Start PostgreSQL with the root Compose setup or use an existing server, then:
 cd EKE-Server
 cp .env.example .env
 uv sync
-uv run uvicorn eke_ops.api.app:app --reload
+uv run uvicorn eke_ops.main:app --reload
 ```
 
 `DATABASE_URL` uses SQLAlchemy's `postgresql+psycopg://` form and must be reachable from the backend process. Health is at <http://127.0.0.1:8000/health> and Swagger at <http://127.0.0.1:8000/docs>. For cross-origin browser access set `CORS_ALLOWED_ORIGINS`, or route `/api` through a same-origin proxy. See the [backend README](https://github.com/vantoan2905/EKE-Server/blob/dev/README.md) for container deployment.
