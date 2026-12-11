@@ -138,6 +138,8 @@ The SDK does not check who may read a document. Its caller must authenticate the
 
 The versioned API is under `/api/v1`, for example `POST /api/v1/auth/login` and `GET /api/v1/documents`; Swagger documents these routes. The unversioned endpoints remain for the current frontend and older clients.
 
+The authenticated `POST /api/v1/chat/ask` endpoint uses LangGraph to retrieve authorized excerpts and return them with citations. The UI chat still uses demo data.
+
 ### Accounts and tokens
 
 With demo authentication enabled:
