@@ -2,7 +2,7 @@
 
 **Enterprise Knowledge EvalOps** is a platform under development for building, securing and evaluating AI assistants over enterprise documents. It compares retrieval and agent approaches while enforcing access rules wherever knowledge is read or exposed.
 
-> **Status:** Phase 1 in progress. The API supports demo identity, permission-aware document reads, keyword search with cited extractive answers, image OCR and audit records. An MCP server exposes these as tools that act for the signed-in user. The UI is a demo whose OCR workspace is not yet connected to OCR. Production authentication, semantic retrieval, evaluation and a backend-connected dashboard are planned. See [PLAN.md](PLAN.md) and [architecture.md](architecture.md).
+> **Status:** Phase 1 in progress. The API supports demo identity, permission-aware document reads, keyword search with cited extractive answers, image OCR and audit records. An MCP server exposes these as tools that act for the signed-in user. The OCR workspace sends images to the recognition API and PDFs to the Markdown API. Production authentication, semantic retrieval, evaluation and a backend-connected dashboard are planned. See [PLAN.md](PLAN.md) and [architecture.md](architecture.md).
 
 ## Contents
 
@@ -80,7 +80,7 @@ npm run dev
 
 Open <http://127.0.0.1:5173> or the address Vite prints. The Vite development proxy forwards `/api` to `VITE_API_PROXY_TARGET` in `EKE-UI/.env`, so start the API too. Registration, login, session checks and logout use the backend. Chat, dashboards and work management use fictional browser-local data; document management is a placeholder. Accounts from the earlier browser-only demo must be registered again.
 
-The **OCR workspace** shows a document preview next to editable Markdown. It accepts local PDF, PNG, JPEG and WebP files up to 25 MB, and the text can be copied or exported. Files stay in the browser; OCR extraction is not connected yet.
+The **OCR workspace** shows a document preview next to editable Markdown. It accepts local PDF, PNG, JPEG and WebP files up to 25 MB, and the text can be copied or exported. Selecting a file previews it locally. Run OCR uploads the file to the authenticated backend. Images use the local OCR SDK, and PDFs receive sample Markdown from the default mock engine.
 
 | Sign in | Knowledge assistant | Manager dashboard |
 | --- | --- | --- |
@@ -115,7 +115,7 @@ Or serve several users over streamable HTTP at `http://127.0.0.1:8100/mcp`, each
 
 ## OCR libraries
 
-OCR is split into a provider library and an SDK that manages providers. The API's `POST /api/v1/ocr/recognize` uses the SDK with Tesseract, and the MCP tool `recognize_image` calls that endpoint. `POST /api/v1/ocr/markdown` accepts a PDF or image and returns Markdown for the UI's OCR workspace; it is **simulated** for now (`is_mock: true`, a sample invoice) so the UI can be built before real OCR is connected. The UI does not call it yet.
+OCR is split into a provider library and an SDK that manages providers. The API's `POST /api/v1/ocr/recognize` uses the SDK with Tesseract, and the MCP tool `recognize_image` calls that endpoint. `POST /api/v1/ocr/markdown` accepts a PDF or image and returns Markdown for the UI's OCR workspace; it is **simulated** for now (`is_mock: true`, a sample invoice) so the UI can be built before real OCR is connected.
 
 - **EKE-Lib-local** (`eke-ocr-local`) runs OCR on local image files with Tesseract or PaddleOCR 3.x and returns an `OCRResult` with text regions, confidence and polygons. Providers are safe to call from several threads.
 - **EKE-Skd** (`eke-sdk`) manages several named *cores*, each a configured OCR engine. `CoreManager` reads cores from TOML, creates each engine on first use, routes a request to the default or named core, falls back to the next core on failure, and reports health and usage. Other engines can be added as core kinds through a registry or the `eke_sdk.cores` entry point group. The `eke-sdk` command lists, checks and runs cores.
