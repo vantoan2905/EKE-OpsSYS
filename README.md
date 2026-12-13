@@ -2,7 +2,7 @@
 
 **Enterprise Knowledge EvalOps** is a platform under development for building, securing and evaluating AI assistants over enterprise documents. It compares retrieval and agent approaches while enforcing access rules wherever knowledge is read or exposed.
 
-> **Status:** Phase 1 in progress. The API supports demo identity, permission-aware document reads and audit records. The UI is a demo with an OCR workspace that is not yet connected to OCR. Local OCR and the OCR SDK work as Python libraries. Production authentication, retrieval, evaluation, the MCP server and a backend-connected dashboard are planned. See [PLAN.md](PLAN.md) and [architecture.md](architecture.md).
+> **Status:** Phase 1 in progress. The API supports demo identity, permission-aware document reads, keyword search with cited extractive answers, image OCR and audit records. An MCP server exposes these as tools that act for the signed-in user. The UI is a demo whose OCR workspace is not yet connected to OCR. Production authentication, semantic retrieval, evaluation and a backend-connected dashboard are planned. See [PLAN.md](PLAN.md) and [architecture.md](architecture.md).
 
 ## Contents
 
@@ -21,13 +21,13 @@ This repository coordinates eight Git submodules. Each has its own source, histo
 | Directory | Role | Status |
 | --- | --- | --- |
 | [`EKE-UI`](https://github.com/vantoan2905/EKE-UI) | Frontend | React demo: authentication, chat, dashboards, work views, OCR workspace |
-| [`EKE-Server`](https://github.com/vantoan2905/EKE-Server) | Backend | FastAPI with demo authentication and document authorization |
+| [`EKE-Server`](https://github.com/vantoan2905/EKE-Server) | Backend | FastAPI: demo authentication, document authorization, cited answers (`/chat/ask`), image OCR |
 | [`EKE-Infra`](https://github.com/vantoan2905/EKE-Infra) | Database | PostgreSQL service, migrations and mock data |
 | [`EKE-Lib-local`](https://github.com/vantoan2905/EKE-Lib-local) | Local OCR library | Tesseract and PaddleOCR providers with a common result format |
 | [`EKE-Skd`](https://github.com/vantoan2905/EKE-Skd) | OCR SDK | Manages several OCR cores: configuration, routing, fallback, health, CLI |
 | [`EKE-Core`](https://github.com/vantoan2905/EKE-Core) | OCR core | Not implemented |
 | [`EKE-Lib-APIs`](https://github.com/vantoan2905/EKE-Lib-APIs) | OCR API library | Not implemented |
-| [`EKE-MCP-Server`](https://github.com/vantoan2905/EKE-MCP-Server) | MCP server | Not implemented |
+| [`EKE-MCP-Server`](https://github.com/vantoan2905/EKE-MCP-Server) | MCP server | Read-only MCP tools over the API, acting with each caller's own token |
 
 ## Get started
 
@@ -101,9 +101,21 @@ uv run uvicorn eke_ops.api.app:app --reload
 
 `DATABASE_URL` uses SQLAlchemy's `postgresql+psycopg://` form and must be reachable from the backend process. Health is at <http://127.0.0.1:8000/health> and Swagger at <http://127.0.0.1:8000/docs>. For cross-origin browser access set `CORS_ALLOWED_ORIGINS`, or route `/api` through a same-origin proxy. See the [backend README](https://github.com/vantoan2905/EKE-Server/blob/dev/README.md) for container deployment.
 
+### Connect an MCP client
+
+[EKE-MCP-Server](EKE-MCP-Server/README.md) exposes `whoami`, `list_documents`, `read_document`, `ask` and `recognize_image`. It calls the API with the user's own token, so results are limited to what that user may read and every access is audited. Log in to get a token, then run it over stdio for one user:
+
+```bash
+cd EKE-MCP-Server
+uv sync
+EKE_API_URL=http://127.0.0.1:8000 EKE_API_TOKEN=<token> uv run eke-mcp-server
+```
+
+Or serve several users over streamable HTTP at `http://127.0.0.1:8100/mcp`, each sending `Authorization: Bearer <token>`: set `EKE_MCP_TRANSPORT=streamable-http`, or run `docker compose up -d` in `EKE-MCP-Server/` next to the stack. See its README for client setup.
+
 ## OCR libraries
 
-OCR is split into a provider library and an SDK that manages providers. Neither is connected to the UI, API or MCP server yet.
+OCR is split into a provider library and an SDK that manages providers. The API's `POST /api/v1/ocr/recognize` uses the SDK with Tesseract, and the MCP tool `recognize_image` calls that endpoint. The UI's OCR workspace is not connected yet.
 
 - **EKE-Lib-local** (`eke-ocr-local`) runs OCR on local image files with Tesseract or PaddleOCR 3.x and returns an `OCRResult` with text regions, confidence and polygons. Providers are safe to call from several threads.
 - **EKE-Skd** (`eke-sdk`) manages several named *cores*, each a configured OCR engine. `CoreManager` reads cores from TOML, creates each engine on first use, routes a request to the default or named core, falls back to the next core on failure, and reports health and usage. Other engines can be added as core kinds through a registry or the `eke_sdk.cores` entry point group. The `eke-sdk` command lists, checks and runs cores.
@@ -120,7 +132,7 @@ Install Tesseract and its language data separately; install PaddleOCR with the `
 - PaddlePaddle 3.x fails on CPU unless the core sets `enable_mkldnn = false`.
 - PaddleOCR's recognition models lack Vietnamese letters with two diacritics, such as ễ, ổ and ộ, and drop them while still reporting high confidence. Use Tesseract with `vie` for Vietnamese text.
 
-The SDK does not check who may read a document. A caller such as the MCP server must authenticate the request and resolve an authorized document to a trusted file before calling it. See the [EKE-Skd README](EKE-Skd/README.md) and [EKE-Lib-local README](EKE-Lib-local/README.md).
+The SDK does not check who may read a document. Its caller must authenticate the request and pass only trusted files; the API does this for uploaded images. See the [EKE-Skd README](EKE-Skd/README.md) and [EKE-Lib-local README](EKE-Lib-local/README.md).
 
 ## Demo authentication and document access
 
@@ -260,7 +272,7 @@ How the eight repositories fit together.
 ```mermaid
 flowchart LR
     Browser([Browser])
-    Agent([AI agent])
+    Agent([MCP client / AI agent])
 
     subgraph Product
         UI[EKE-UI<br/>React demo]
@@ -281,13 +293,13 @@ flowchart LR
     SDK --> LOCAL
     SDK -.-> APIS
     SDK -.-> CORE
-    Agent -.-> MCP
-    MCP -.-> API
-    MCP -.-> SDK
+    Agent -->|Bearer token| MCP
+    MCP -->|same token| API
+    API -->|OCR| SDK
     API -.->|ingestion| SDK
 
     classDef planned stroke-dasharray: 5 5
-    class APIS,CORE,MCP planned
+    class APIS,CORE planned
 ```
 
 #### Deployment with Docker Compose
