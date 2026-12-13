@@ -21,7 +21,7 @@ This repository coordinates eight Git submodules. Each has its own source, histo
 | Directory | Role | Status |
 | --- | --- | --- |
 | [`EKE-UI`](https://github.com/vantoan2905/EKE-UI) | Frontend | React demo: authentication, chat, dashboards, work views, OCR workspace |
-| [`EKE-Server`](https://github.com/vantoan2905/EKE-Server) | Backend | FastAPI: demo authentication, document authorization, cited answers (`/chat/ask`), image OCR |
+| [`EKE-Server`](https://github.com/vantoan2905/EKE-Server) | Backend | FastAPI: demo authentication, document authorization, cited answers (`/chat/ask`), image OCR, OCR-to-Markdown (mock) |
 | [`EKE-Infra`](https://github.com/vantoan2905/EKE-Infra) | Database | PostgreSQL service, migrations and mock data |
 | [`EKE-Lib-local`](https://github.com/vantoan2905/EKE-Lib-local) | Local OCR library | Tesseract and PaddleOCR providers with a common result format |
 | [`EKE-Skd`](https://github.com/vantoan2905/EKE-Skd) | OCR SDK | Manages several OCR cores: configuration, routing, fallback, health, CLI |
@@ -115,7 +115,7 @@ Or serve several users over streamable HTTP at `http://127.0.0.1:8100/mcp`, each
 
 ## OCR libraries
 
-OCR is split into a provider library and an SDK that manages providers. The API's `POST /api/v1/ocr/recognize` uses the SDK with Tesseract, and the MCP tool `recognize_image` calls that endpoint. The UI's OCR workspace is not connected yet.
+OCR is split into a provider library and an SDK that manages providers. The API's `POST /api/v1/ocr/recognize` uses the SDK with Tesseract, and the MCP tool `recognize_image` calls that endpoint. `POST /api/v1/ocr/markdown` accepts a PDF or image and returns Markdown for the UI's OCR workspace; it is **simulated** for now (`is_mock: true`, a sample invoice) so the UI can be built before real OCR is connected. The UI does not call it yet.
 
 - **EKE-Lib-local** (`eke-ocr-local`) runs OCR on local image files with Tesseract or PaddleOCR 3.x and returns an `OCRResult` with text regions, confidence and polygons. Providers are safe to call from several threads.
 - **EKE-Skd** (`eke-sdk`) manages several named *cores*, each a configured OCR engine. `CoreManager` reads cores from TOML, creates each engine on first use, routes a request to the default or named core, falls back to the next core on failure, and reports health and usage. Other engines can be added as core kinds through a registry or the `eke_sdk.cores` entry point group. The `eke-sdk` command lists, checks and runs cores.
