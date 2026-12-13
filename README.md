@@ -1,117 +1,48 @@
 # EKE Ops
 
-**Enterprise Knowledge EvalOps** is a planned platform for building, securing, and evaluating AI assistants over enterprise documents. The goal is to compare retrieval and agent approaches while enforcing access rules wherever knowledge is read or exposed.
+**Enterprise Knowledge EvalOps** is a platform under development for building, securing and evaluating AI assistants over enterprise documents. It compares retrieval and agent approaches while enforcing access rules wherever knowledge is read or exposed.
 
-> **Project status:** Phase 1 in progress. The API supports demo-only identity and permission-aware document reads with audit records. A standalone UI demo is available; production authentication, retrieval, evaluation, and a backend-connected dashboard are still planned.
+> **Status:** Phase 1 in progress. The API supports demo identity, permission-aware document reads and audit records. The UI is a demo with an OCR workspace that is not yet connected to OCR. Local OCR and the OCR SDK work as Python libraries. Production authentication, retrieval, evaluation, the MCP server and a backend-connected dashboard are planned. See [PLAN.md](PLAN.md) and [architecture.md](architecture.md).
 
-## Project repositories
+## Contents
 
-EKE Ops is being split into separate projects. The frontend, backend, OCR, and MCP server projects are linked as submodules.
+- [Repositories](#repositories)
+- [Get started](#get-started)
+- [OCR libraries](#ocr-libraries)
+- [Demo authentication and document access](#demo-authentication-and-document-access)
+- [Mock data](#mock-data)
+- [Work with the repositories](#work-with-the-repositories)
+- [Design](#design)
 
-| Project | Repository |
-| --- | --- |
-| Frontend | [EKE-UI](https://github.com/vantoan2905/EKE-UI) |
-| Backend | [EKE-Server](https://github.com/vantoan2905/EKE-Server) |
-| Database | [EKE-Infra](https://github.com/vantoan2905/EKE-Infra) |
-| OCR core | [EKE-Core](https://github.com/vantoan2905/EKE-Core) |
-| Local OCR library | [EKE-Lib-local](https://github.com/vantoan2905/EKE-Lib-local) |
-| OCR SDK | [EKE-Skd](https://github.com/vantoan2905/EKE-Skd) |
-| OCR API library | [EKE-Lib-APIs](https://github.com/vantoan2905/EKE-Lib-APIs) |
-| MCP server | [EKE-MCP-Server](https://github.com/vantoan2905/EKE-MCP-Server) |
+## Repositories
 
-Each project uses `master` as its stable branch and `dev` for integration and testing. The OCR and MCP repositories currently contain placeholder documentation.
+This repository coordinates eight Git submodules. Each has its own source, history, branches and GitHub repository; this repository records which commit of each belongs together.
 
-## What the project aims to do
-
-- [ ] Ingest and version enterprise documents with tenant, owner, and classification metadata.
-- [ ] Answer questions using authorized evidence from dense, hybrid, and eventually graph retrieval.
-- [ ] Expose knowledge tools through MCP and orchestrate them with an agent that cites its sources.
-- [ ] Run repeatable evaluations of retrieval quality, answer quality, latency, and cost.
-- [ ] Record traces and audit events without exposing restricted content to unauthorized users.
-
-## Project repositories
-
-This repository coordinates eight Git submodules. Each submodule has its own source, history, branches, and GitHub repository. The root Compose file starts the frontend and backend together; each can also be run independently.
-
-| Directory | Repository | Current status |
+| Directory | Role | Status |
 | --- | --- | --- |
-| `EKE-UI` | [EKE-UI](https://github.com/vantoan2905/EKE-UI) | React demo with authentication, work views, and OCR workspace |
-| `EKE-Server` | [EKE-Server](https://github.com/vantoan2905/EKE-Server) | FastAPI, demo authentication, and authorization |
-| `EKE-Infra` | [EKE-Infra](https://github.com/vantoan2905/EKE-Infra) | Independent PostgreSQL service and development initialization |
-| `EKE-Core` | [EKE-Core](https://github.com/vantoan2905/EKE-Core) | Placeholder documentation |
-| `EKE-Lib-local` | [EKE-Lib-local](https://github.com/vantoan2905/EKE-Lib-local) | Placeholder documentation |
-| `EKE-Lib-APIs` | [EKE-Lib-APIs](https://github.com/vantoan2905/EKE-Lib-APIs) | Placeholder documentation |
-| `EKE-Skd` | [EKE-Skd](https://github.com/vantoan2905/EKE-Skd) | Placeholder documentation |
-| `EKE-MCP-Server` | [EKE-MCP-Server](https://github.com/vantoan2905/EKE-MCP-Server) | Placeholder documentation; server not implemented |
+| [`EKE-UI`](https://github.com/vantoan2905/EKE-UI) | Frontend | React demo: authentication, chat, dashboards, work views, OCR workspace |
+| [`EKE-Server`](https://github.com/vantoan2905/EKE-Server) | Backend | FastAPI with demo authentication and document authorization |
+| [`EKE-Infra`](https://github.com/vantoan2905/EKE-Infra) | Database | PostgreSQL service, migrations and mock data |
+| [`EKE-Lib-local`](https://github.com/vantoan2905/EKE-Lib-local) | Local OCR library | Tesseract and PaddleOCR providers with a common result format |
+| [`EKE-Skd`](https://github.com/vantoan2905/EKE-Skd) | OCR SDK | Manages several OCR cores: configuration, routing, fallback, health, CLI |
+| [`EKE-Core`](https://github.com/vantoan2905/EKE-Core) | OCR core | Not implemented |
+| [`EKE-Lib-APIs`](https://github.com/vantoan2905/EKE-Lib-APIs) | OCR API library | Not implemented |
+| [`EKE-MCP-Server`](https://github.com/vantoan2905/EKE-MCP-Server) | MCP server | Not implemented |
 
-The OCR workspace supports local document preview and manual Markdown editing; OCR recognition is not connected. The frontend and backend initial commits are snapshots; earlier history remains in this repository.
+## Get started
 
-## Clone the projects
-
-Clone the root repository with its recorded submodule versions:
+### Clone
 
 ```bash
-git clone --recurse-submodules https://github.com/vantoan2905/EKE-Ops.git
-cd EKE-Ops
+git clone --recurse-submodules https://github.com/vantoan2905/EKE-OpsSYS.git
+cd EKE-OpsSYS
 ```
 
-For an existing root checkout, initialize the submodules with `git submodule update --init --recursive` or use `./repo.sh clone all`. The root repository records a specific commit for each submodule; update and commit its pointer when a new version should be shared.
+In an existing checkout, run `./repo.sh clone all` or `git submodule update --init --recursive`. Submodules are checked out at the recorded commits in detached HEAD state; switch to a branch inside a submodule before committing there (see [Branch workflow](#branch-workflow)).
 
-See the [backend README](https://github.com/vantoan2905/EKE-Server/blob/dev/README.md) and [frontend README](https://github.com/vantoan2905/EKE-UI/blob/dev/README.md) for project-specific setup and deployment instructions. Cross-origin browser access is supported through the backend's `CORS_ALLOWED_ORIGINS` setting; alternatively, route `/api` through a same-origin frontend proxy.
+### Run the full stack with Docker Compose
 
-## Branch workflow
-
-Each project uses `master` for the stable branch and `dev` for integration and testing. Create feature branches from `dev`, merge completed work back into `dev` for testing, and merge tested changes from `dev` into `master`. GitHub uses `master` as the default branch. The older `main` branches are retained while consumers migrate.
-
-Both branches are published on GitHub. `./repo.sh clone` checks out `dev` when it matches the commit recorded by the root; otherwise it leaves the submodule at the recorded commit. Branch protection is configured separately on GitHub; avoid deleting `main` until consumers have migrated.
-
-## Manage project repositories
-
-Use `repo.sh` from the root to work with the eight submodule repositories. It does not include the root repository:
-
-```bash
-./repo.sh clone all
-./repo.sh status all
-./repo.sh fetch all
-./repo.sh update frontend
-./repo.sh push backend
-./repo.sh push all
-```
-
-`clone` leaves existing repositories untouched and initializes missing submodules at the commits recorded by the root. If that commit matches `origin/dev`, it also checks out `dev`. Standard `git submodule update --init --recursive` checks out the recorded commits in detached HEAD state; switch to `dev` inside a submodule to develop. `update` uses `git pull --ff-only` on the current branch; it will not overwrite local work or merge divergent history. `push` pushes the current branch to `origin` and sets the upstream. It never commits changes or force-pushes. After updating a submodule, commit its changed pointer in the root repository to share that version. Configure GitHub authentication before fetching or pushing private repositories. Run `./repo.sh --help` for all project aliases. When `all` is selected, the script reports failures after trying every repository.
-
-## View the UI demo
-
-**Sign in**
-
-![Demo sign-in screen](docs/images/ui-login.png)
-
-**Knowledge assistant**
-
-![Demo knowledge assistant](docs/images/ui-chat.png)
-
-**Manager dashboard**
-
-![Demo manager dashboard with sample data](docs/images/ui-dashboard.png)
-
-The frontend is a standalone React demo. To run it locally, install Node.js 20.19+ or 22.12+ and npm, then run:
-
-```bash
-cd EKE-UI
-cp .env.example .env
-npm install
-npm run dev
-```
-
-Open [http://127.0.0.1:5173](http://127.0.0.1:5173), or the address printed by Vite. Register a demo account with an email, then choose a display name and role. You can explore the chat, role-based sample dashboard, and work management views, including sample approval requests.
-
-The UI uses the backend for registration, login, session validation and logout. Start the API separately when running Vite; its development proxy forwards `/api` to `VITE_API_PROXY_TARGET` in `EKE-UI/.env`. Accounts created by the earlier browser-only demo must be registered again. Chat, dashboards and work management still use fictional browser-local data; document management is a placeholder. See the [frontend README](https://github.com/vantoan2905/EKE-UI/blob/dev/README.md) for details and test commands.
-
-The **OCR workspace** in the top navigation provides side-by-side document preview and editable Markdown. It accepts local PDF, PNG, JPEG and WebP files up to 25 MB; you can copy or export text entered in the editor. Files remain in the browser. OCR extraction is not connected yet.
-
-## Run the full stack with Docker Compose
-
-Each service has its own Compose file and `.env`. With Docker Compose 2.24.4 or newer installed, prepare the environment files and run the combined stack from the repository root:
+Requires Docker Compose 2.24.4 or newer. Each service has its own Compose file and `.env`; the root Compose file includes EKE-Infra, the API and the UI.
 
 ```bash
 cp EKE-Infra/.env.example EKE-Infra/.env
@@ -120,29 +51,94 @@ cp EKE-UI/.env.example EKE-UI/.env
 docker compose up --build -d
 ```
 
-Keep existing `.env` files rather than overwriting them. The root Compose file includes EKE-Infra, the API and the UI. For separate startup, run `docker compose up -d` in `EKE-Infra/`, wait for `migrate` to finish successfully, then start the backend and frontend. Stop a stack before starting the same services through another Compose project.
+Keep existing `.env` files rather than overwriting them. Then open:
 
-Set matching database credentials, database name and `DATABASE_NETWORK_NAME` in `EKE-Infra/.env` and `EKE-Server/.env`; `DATABASE_MIGRATION_URL` must match the database credentials. `COMPOSE_DATABASE_URL` must be reachable from the API container. The API and frontend also use matching `EKE_NETWORK_NAME` values. Existing PostgreSQL volumes retain their original credentials.
+- UI: <http://127.0.0.1:5173>
+- API documentation (Swagger): <http://127.0.0.1:8000/docs>
+- PostgreSQL: `localhost:5433`
 
-The API documentation is at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) and the UI at [http://127.0.0.1:5173](http://127.0.0.1:5173). EKE-Infra preserves the existing `eke-ops_postgres_data` volume and exposes PostgreSQL on localhost port 5433 by default. EKE-Infra applies its Alembic migrations after database initialization.
+**Configuration that must match:**
 
-When the target database does not exist, the initialization service copies the legacy `eke_ops` database if available. Stop writers during the copy; the legacy database is retained and not synchronized. Back up important data before migration. See [EKE-Infra](EKE-Infra/README.md) for details.
+- Database credentials, database name and `DATABASE_NETWORK_NAME` in `EKE-Infra/.env` and `EKE-Server/.env`. `DATABASE_MIGRATION_URL` must use the same credentials.
+- `COMPOSE_DATABASE_URL` must be reachable from the API container.
+- `EKE_NETWORK_NAME` in the API and frontend.
 
-To seed the development database:
+Existing PostgreSQL volumes keep their original credentials. EKE-Infra keeps the existing `eke-ops_postgres_data` volume and applies its Alembic migrations after the database initializes. When the target database does not exist, initialization copies the legacy `eke_ops` database if one is available. Stop writers during the copy and back up important data first; the legacy database is kept but not synchronized. See [EKE-Infra](EKE-Infra/README.md).
+
+To start services separately, run `docker compose up -d` in `EKE-Infra/`, wait for `migrate` to finish successfully, then start the backend and frontend. Stop one stack before starting the same services through another Compose project.
+
+### Run the UI on its own
+
+Requires Node.js 20.19+ or 22.12+ and npm.
 
 ```bash
-docker compose run --rm --no-deps migrate python mock_data/seed.py | docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U eke_ops -d eke_ops_dev
+cd EKE-UI
+cp .env.example .env
+npm install
+npm run dev
 ```
 
-Login accounts are stored in `eke_dev.accounts`, and their sessions are stored in `eke_dev.account_sessions`. The `accounts.user_id` column links an account to a row in `eke_dev.users`, which contains the organization, role, departments and projects used by document authorization.
+Open <http://127.0.0.1:5173> or the address Vite prints. The Vite development proxy forwards `/api` to `VITE_API_PROXY_TARGET` in `EKE-UI/.env`, so start the API too. Registration, login, session checks and logout use the backend. Chat, dashboards and work management use fictional browser-local data; document management is a placeholder. Accounts from the earlier browser-only demo must be registered again.
 
-## Demo login API
+The **OCR workspace** shows a document preview next to editable Markdown. It accepts local PDF, PNG, JPEG and WebP files up to 25 MB, and the text can be copied or exported. Files stay in the browser; OCR extraction is not connected yet.
 
-The versioned backend API is available under `/api/v1`, for example `POST /api/v1/auth/login` and `GET /api/v1/documents`. Existing unversioned endpoints remain available for the current frontend and older clients. Swagger documents the versioned routes.
+| Sign in | Knowledge assistant | Manager dashboard |
+| --- | --- | --- |
+| ![Demo sign-in screen](docs/images/ui-login.png) | ![Demo knowledge assistant](docs/images/ui-chat.png) | ![Demo manager dashboard with sample data](docs/images/ui-dashboard.png) |
 
-With demo authentication enabled, `POST /auth/register` accepts `email`, `password` (at least eight characters), and `display_name`. `POST /auth/login` accepts the email and password and returns an eight-hour signed JWT bearer token. Use it with `GET /auth/me`; `POST /auth/logout` revokes it. These endpoints are available in Swagger. Emails are normalized, passwords are stored as salted PBKDF2 hashes, and session identifiers are stored as hashes in PostgreSQL. Existing opaque tokens are no longer accepted.
+See the [frontend README](https://github.com/vantoan2905/EKE-UI/blob/dev/README.md) for tests and details.
 
-API endpoints require a valid JWT by default. Mark exceptions with `@public`, placed below the FastAPI route decorator:
+### Run the API on its own
+
+Start PostgreSQL with the root Compose setup or use an existing server, then:
+
+```bash
+cd EKE-Server
+cp .env.example .env
+uv sync
+uv run uvicorn eke_ops.api.app:app --reload
+```
+
+`DATABASE_URL` uses SQLAlchemy's `postgresql+psycopg://` form and must be reachable from the backend process. Health is at <http://127.0.0.1:8000/health> and Swagger at <http://127.0.0.1:8000/docs>. For cross-origin browser access set `CORS_ALLOWED_ORIGINS`, or route `/api` through a same-origin proxy. See the [backend README](https://github.com/vantoan2905/EKE-Server/blob/dev/README.md) for container deployment.
+
+## OCR libraries
+
+OCR is split into a provider library and an SDK that manages providers. Neither is connected to the UI, API or MCP server yet.
+
+- **EKE-Lib-local** (`eke-ocr-local`) runs OCR on local image files with Tesseract or PaddleOCR 3.x and returns an `OCRResult` with text regions, confidence and polygons. Providers are safe to call from several threads.
+- **EKE-Skd** (`eke-sdk`) manages several named *cores*, each a configured OCR engine. `CoreManager` reads cores from TOML, creates each engine on first use, routes a request to the default or named core, falls back to the next core on failure, and reports health and usage. Other engines can be added as core kinds through a registry or the `eke_sdk.cores` entry point group. The `eke-sdk` command lists, checks and runs cores.
+
+```bash
+cd EKE-Skd
+uv sync --python 3.12
+uv run eke-sdk check --config examples/cores.toml
+uv run eke-sdk recognize page.png --config examples/cores.toml
+```
+
+Install Tesseract and its language data separately; install PaddleOCR with the `eke-ocr-local[paddle]` extra. Known limitations, from tests with real models:
+
+- PaddlePaddle 3.x fails on CPU unless the core sets `enable_mkldnn = false`.
+- PaddleOCR's recognition models lack Vietnamese letters with two diacritics, such as ễ, ổ and ộ, and drop them while still reporting high confidence. Use Tesseract with `vie` for Vietnamese text.
+
+The SDK does not check who may read a document. A caller such as the MCP server must authenticate the request and resolve an authorized document to a trusted file before calling it. See the [EKE-Skd README](EKE-Skd/README.md) and [EKE-Lib-local README](EKE-Lib-local/README.md).
+
+## Demo authentication and document access
+
+The versioned API is under `/api/v1`, for example `POST /api/v1/auth/login` and `GET /api/v1/documents`; Swagger documents these routes. The unversioned endpoints remain for the current frontend and older clients.
+
+### Accounts and tokens
+
+With demo authentication enabled:
+
+- `POST /auth/register` accepts `email`, `password` (at least eight characters) and `display_name`.
+- `POST /auth/login` returns an eight-hour signed JWT bearer token.
+- `GET /auth/me` returns the current account; `POST /auth/logout` revokes the token.
+
+Emails are normalized, passwords are stored as salted PBKDF2 hashes, and session identifiers are stored as hashes in PostgreSQL. Opaque tokens from earlier versions are no longer accepted.
+
+Compose enables demo authentication; elsewhere set `ENABLE_DEMO_AUTH=true`. Set `JWT_SECRET_KEY` to at least 32 bytes and keep it private; the Compose default is for local development only. There is no email verification or production identity provider, so do not use real credentials.
+
+Endpoints require a valid JWT by default. Registration, login and health are public. To make another route public, put `@public` below the FastAPI route decorator:
 
 ```python
 from eke_ops.infrastructure.auth.guard import public
@@ -153,81 +149,51 @@ def example():
     return {"message": "public"}
 ```
 
-Registration, login and health are public; Swagger is available at `/docs`. Set `JWT_SECRET_KEY` to at least 32 bytes and keep it private. Compose provides a local demo default; replace it outside local development. This demo has no email verification or production identity provider. Compose enables demo authentication; outside Compose set `ENABLE_DEMO_AUTH=true` explicitly. Do not use real credentials.
+### Password reset
 
-### Demo password reset
+The **Forgot password?** page requests a reset link. The API does not send email: the link appears in `docker compose logs api`. It expires after 15 minutes, works once, and ends existing sessions after the password changes. The response is the same whether or not the email is registered.
 
-The **Forgot password?** page requests a reset link from the API. With the account registered, find the local-only link in `docker compose logs api`, then open it in the browser and choose a new password. The link expires after 15 minutes, can be used once, and invalidates existing login sessions after the password changes. The same response is shown whether or not the email is registered.
+Compose enables this with `ENABLE_DEMO_PASSWORD_RESET=true`; it is off by default elsewhere. `DEMO_RESET_URL` sets the URL in the link. The link is a credential written to the logs, so use it only with local demo accounts and do not expose the logs.
 
-Compose enables this demo feature with `ENABLE_DEMO_PASSWORD_RESET=true`; it is disabled by default outside Compose. `DEMO_RESET_URL` controls the browser URL in the link. The link is a credential and appears in the API logs: use this mechanism only with local demo accounts and do not expose the logs. No email is sent.
+### Document access (Phase 1)
 
-## Run the API locally
-
-Start PostgreSQL using the root Compose setup or use an existing PostgreSQL server. Then configure and run the backend independently:
-
-```bash
-cd EKE-Server
-cp .env.example .env
-uv sync
-uv run uvicorn eke_ops.api.app:app --reload
-```
-
-Use a `DATABASE_URL` reachable from the backend process. The API health endpoint is at http://127.0.0.1:8000/health and Swagger is at http://127.0.0.1:8000/docs. For independent container deployment and cross-origin access, see the [backend README](https://github.com/vantoan2905/EKE-Server/blob/dev/README.md).
-
-### Try Phase 1 document access
-
-Register an account and load the demo fixture. An operator must link the account to an existing demo user in the database; self-registration cannot choose a document identity. For example, in a local database:
+Accounts live in `eke_dev.accounts` and sessions in `eke_dev.account_sessions`. `accounts.user_id` links an account to a row in `eke_dev.users`, which holds the organization, role, departments and projects used for document authorization. Self-registration cannot choose that identity; an operator links it. For example, after [loading the mock data](#mock-data):
 
 ```sql
 UPDATE eke_dev.accounts SET user_id = 'user-fin' WHERE email = 'demo@example.com';
 ```
 
-Log in with that account and supply its JWT as `Authorization: Bearer <token>` when calling `/documents`. The server resolves the linked user and applies document policy; an account without a linked identity receives 403. Each document read decision is saved in `eke_dev.audit_events`. The old `X-Demo-User` header is ignored. Production OIDC authentication is not implemented.
+Log in as that account and send `Authorization: Bearer <token>` to `/documents`. The server resolves the linked user and applies document policy; an account without a linked identity receives 403. Each read decision is recorded in `eke_dev.audit_events`. The old `X-Demo-User` header is ignored. Production OIDC authentication is not implemented.
 
-`DATABASE_URL` uses SQLAlchemy's `postgresql+psycopg://` form. To load the synthetic demo fixture into the migrated database, use a libpq URL for `psql`:
+## Mock data
+
+[`EKE-Infra/mock_data/demo.json`](EKE-Infra/mock_data/demo.json) contains synthetic organizations, users, access-scoped document chunks, evaluation cases and an example experiment run. It covers two tenants and three projects, with Engineering, Finance, Operations and Security records. Four cases ask the same Atlas question as an Engineering user, a Finance user, a cross-functional user and a user from another tenant; the other cases cover project- and department-specific questions. Each case lists only the evidence that user may read. All names and contents are invented, and the application does not load them automatically.
+
+Load it into the migrated database. Seeding updates rows with the same fixture IDs.
 
 ```bash
+# With Docker Compose
+docker compose run --rm --no-deps migrate python mock_data/seed.py \
+  | docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U eke_ops -d eke_ops_dev
+
+# With a local psql (libpq URL, not the SQLAlchemy form)
 export PSQL_DATABASE_URL=postgresql://eke_ops:eke_ops@localhost:5433/eke_ops_dev
+docker compose run --rm migrate
 python EKE-Infra/mock_data/seed.py | psql -X -v ON_ERROR_STOP=1 "$PSQL_DATABASE_URL"
 psql -X "$PSQL_DATABASE_URL" -c 'SELECT count(*) FROM eke_dev.document_chunks;'
 ```
 
-The migration creates the same initial demo tables as `mock_data/schema.sql`. Use `docker compose run --rm migrate` for application setup; `mock_data/schema.sql` remains a standalone fixture helper. Configuration is read from environment variables or `.env`. The implementation plan is in [PLAN.md](PLAN.md).
-
-## Mock data
-
-[`EKE-Infra/mock_data/demo.json`](EKE-Infra/mock_data/demo.json) contains synthetic organizations, users, access-scoped document chunks, evaluation cases, and an illustrative experiment run. It covers two tenants and three projects, including Engineering, Finance, Operations, and Security records. Four cases ask the same Atlas question as Engineering, Finance, a cross-functional user, and a user from another tenant; the other cases cover project and department-specific questions. Each case lists only the relevant evidence that user may access. These are fictional development records, loaded into PostgreSQL with the commands below; the application does not load them automatically yet.
-
-```python
-import json
-from pathlib import Path
-
-demo = json.loads(Path("EKE-Infra/mock_data/demo.json").read_text())
-print(demo["evaluation_dataset"]["cases"][0]["expected_answer"])
-```
-
-The fixture is intended for future ingestion, authorization, retrieval, and evaluation tests. Its names and contents are invented.
-
-To load the fixture into PostgreSQL after the Phase 0 setup above, use the migrated database and the `PSQL_DATABASE_URL` value shown there. Seeding updates rows with the same fixture IDs.
-
-```bash
-docker compose run --rm migrate
-python EKE-Infra/mock_data/seed.py | psql -X -v ON_ERROR_STOP=1 "$PSQL_DATABASE_URL"
-```
-
-The tables live in the `eke_dev` schema. For example, inspect which chunks the Engineering user can read in the demo:
+The tables live in the `eke_dev` schema. For example, the chunks the Engineering user can read:
 
 ```sql
-SELECT chunk_id, text
-FROM eke_dev.authorized_chunks
-WHERE user_id = 'user-eng';
+SELECT chunk_id, text FROM eke_dev.authorized_chunks WHERE user_id = 'user-eng';
 ```
 
-The view illustrates tenant, project, and department filtering. It does not replace application authentication or database access controls.
+The view shows tenant, project and department filtering. It does not enforce classification or role permissions and does not replace application authorization. The migration creates the same tables as `mock_data/schema.sql`; use `docker compose run --rm migrate` for application setup and keep `schema.sql` as a standalone fixture helper.
 
 ### Large generated data
 
-For load testing and for tests with many users, [`EKE-Infra/mock_data/generate.py`](EKE-Infra/mock_data/generate.py) builds a larger synthetic dataset with the same tables. It uses only the standard library. The output is deterministic for a given `--seed`, and generation fails if any expected evidence breaks the access rule used by `authorized_chunks`.
+[`EKE-Infra/mock_data/generate.py`](EKE-Infra/mock_data/generate.py) builds larger synthetic datasets with the same tables, for load tests and tests with many users. It uses only the standard library, produces the same output for the same `--seed`, and fails if any expected evidence breaks the access rule used by `authorized_chunks`.
 
 ```bash
 python EKE-Infra/mock_data/generate.py --scale large        # small | medium | large | xlarge
@@ -242,14 +208,249 @@ psql -X -v ON_ERROR_STOP=1 "$PSQL_DATABASE_URL" -f EKE-Infra/mock_data/generated
 | large | 10 | 10,000 | 25,000 (~52k chunks) | 10,000 | 80,000 |
 | xlarge | 20 | 100,000 | 100,000 | 40,000 | 320,000 |
 
-Override any size with `--orgs`, `--users-per-org`, `--docs-per-org`, `--cases-per-org`, or `--runs-per-config`. Output goes to `EKE-Infra/mock_data/generated/<scale>/` (git-ignored):
+Override sizes with `--orgs`, `--users-per-org`, `--docs-per-org`, `--cases-per-org` or `--runs-per-config`. Output goes to `EKE-Infra/mock_data/generated/<scale>/`, which Git ignores:
 
-- `fixture.json` has the same records as `demo.json`, but `evaluation_datasets` and `experiments` are lists, and each experiment has a `runs` list. Each case also carries `case_type` (`authorized`, `denied`, `cross_tenant`, or `compound`) and `target_chunk_ids`, the chunks that answer the question whether or not the user may read them.
-- `load.sql` uses `COPY` and replaces all rows whose IDs start with `gen-`, so it can be loaded next to the demo fixture and reloaded safely.
+- `fixture.json` has the same records as `demo.json`, except that `evaluation_datasets` and `experiments` are lists and each experiment has a `runs` list. Each case also has `case_type` (`authorized`, `denied`, `cross_tenant` or `compound`) and `target_chunk_ids`, the chunks that answer the question whether or not the user may read them.
+- `load.sql` uses `COPY` and replaces every row whose ID starts with `gen-`, so it can be loaded next to the demo fixture and reloaded safely.
 
-Project codenames repeat across tenants on purpose. Each experiment includes a `dense-unfiltered` configuration that ignores access rules and therefore retrieves forbidden chunks, which gives leak-detection tests known positives.
+Project codenames repeat across tenants on purpose. Each experiment includes a `dense-unfiltered` configuration that ignores access rules and so retrieves forbidden chunks, giving leak-detection tests known positives.
 
-## Planned architecture
+## Work with the repositories
+
+### Branch workflow
+
+Every repository uses `master` as the stable, default branch and `dev` for integration. Create feature branches from `dev`, merge finished work into `dev` for testing, then merge tested changes from `dev` into `master`. The older `main` branches remain until consumers migrate; do not delete them yet. Branch protection is configured on GitHub.
+
+After a submodule changes, commit its new pointer in this repository so others get the same version:
+
+```bash
+git add EKE-Skd
+git commit -m "Update EKE-Skd"
+```
+
+### repo.sh
+
+`repo.sh` runs Git commands across the eight submodules (not this repository). Use a directory name or an alias such as `frontend`, `backend`, `db`, `core`, `local`, `sdk`, `api-lib` or `mcp`; `./repo.sh --help` lists them all.
+
+```bash
+./repo.sh clone all        # initialize missing submodules at the recorded commits
+./repo.sh status all
+./repo.sh fetch all
+./repo.sh update frontend  # git pull --ff-only on the current branch
+./repo.sh push backend     # push the current branch and set its upstream
+```
+
+- `clone` leaves existing repositories untouched. It checks out `dev` when the recorded commit matches `origin/dev`; otherwise it leaves the submodule at the recorded commit.
+- `update` will not overwrite local work or merge diverged history.
+- `push` never commits or force-pushes.
+- With `all`, the script tries every repository and then reports failures.
+
+Configure GitHub authentication before fetching or pushing private repositories.
+
+## Design
+
+### Architecture
+
+The diagrams below show what exists today and, where marked, what is planned. Solid boxes and arrows are implemented; dashed ones are planned. More flows (RBAC/ABAC decisions, background jobs, the agent loop) are in [architecture.md](architecture.md).
+
+#### Components
+
+How the eight repositories fit together.
+
+```mermaid
+flowchart LR
+    Browser([Browser])
+    Agent([AI agent])
+
+    subgraph Product
+        UI[EKE-UI<br/>React demo]
+        API[EKE-Server<br/>FastAPI]
+        DB[(EKE-Infra<br/>PostgreSQL)]
+    end
+
+    subgraph OCR
+        SDK[EKE-Skd<br/>OCR SDK: CoreManager]
+        LOCAL[EKE-Lib-local<br/>Tesseract, PaddleOCR]
+        APIS[EKE-Lib-APIs<br/>remote OCR APIs]
+        CORE[EKE-Core<br/>OCR processing core]
+    end
+
+    MCP[EKE-MCP-Server<br/>authorized tools]
+
+    Browser --> UI -->|"/api"| API --> DB
+    SDK --> LOCAL
+    SDK -.-> APIS
+    SDK -.-> CORE
+    Agent -.-> MCP
+    MCP -.-> API
+    MCP -.-> SDK
+    API -.->|ingestion| SDK
+
+    classDef planned stroke-dasharray: 5 5
+    class APIS,CORE,MCP planned
+```
+
+#### Deployment with Docker Compose
+
+Services and networks started by `docker compose up` in this repository. Ports are the defaults and bind to `127.0.0.1`.
+
+```mermaid
+flowchart LR
+    Browser([Browser])
+
+    subgraph EN["eke-network"]
+        FE["frontend<br/>static UI, proxies /api<br/>:5173 → 80"]
+        API["api<br/>FastAPI<br/>:8000"]
+    end
+
+    subgraph DN["database-network"]
+        PG[("postgres 17<br/>:5433 → 5432")]
+        INIT["db-init<br/>creates or copies database"]
+        MIG["migrate<br/>Alembic migrations"]
+    end
+
+    VOL[("volume<br/>eke-ops_postgres_data")]
+
+    Browser -->|"http://127.0.0.1:5173"| FE
+    Browser -->|"http://127.0.0.1:8000/docs"| API
+    FE -->|"API_UPSTREAM api:8000"| API
+    API -->|COMPOSE_DATABASE_URL| PG
+    PG --- VOL
+    INIT -->|after postgres is healthy| PG
+    MIG -->|after db-init completes| PG
+    MIG -. api starts after migrate succeeds .-> API
+```
+
+#### Backend layers
+
+Each request passes the JWT guard, then a controller, a service that applies the authorization policy, and a repository.
+
+```mermaid
+flowchart TB
+    REQ([HTTP request]) --> ROUTES["api/<br/>routes: /api/v1 and unversioned"]
+    ROUTES --> GUARD["infrastructure/auth/guard<br/>JWT check, @public routes skip it"]
+    GUARD --> CTRL["modules/*/controller<br/>resolves the principal via modules/user"]
+    CTRL --> SVC["modules/*/service<br/>use cases"]
+    SVC --> POLICY["modules/identity/policy<br/>@authorize(action): RBAC + ABAC"]
+    SVC --> AUDIT["modules/identity/audit<br/>record_decision"]
+    SVC --> REPO["modules/*/repository"]
+    REPO --> ORM["infrastructure/db<br/>SQLAlchemy models, session"]
+    AUDIT --> ORM
+    ORM --> PG[("PostgreSQL<br/>eke_dev schema")]
+
+    subgraph MOD["modules"]
+        CTRL
+        SVC
+        REPO
+    end
+```
+
+Modules today: `authentication` (register, login, sessions, password reset), `user`, `knowledge` (documents) and `identity` (principal, policy, audit).
+
+#### Reading a document
+
+Authorization runs before any document text is loaded, and every decision is audited. A document the user may not read is reported as not found, so its existence is not revealed.
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant API as EKE-Server
+    participant G as JWT guard
+    participant I as user module
+    participant K as knowledge service
+    participant P as identity policy
+    participant DB as PostgreSQL
+
+    U->>API: GET /api/v1/documents/{id}<br/>Authorization: Bearer token
+    API->>G: verify token and session
+    G->>DB: session
+    opt missing, invalid or expired token
+        G-->>U: 401
+    end
+    API->>I: resolve principal from account
+    I->>DB: linked user: organization, role,<br/>departments, projects
+    opt account not linked to a user
+        I-->>U: 403
+    end
+    API->>K: read_document(id, principal)
+    K->>DB: document metadata
+    K->>P: authorize document:read<br/>role, tenant, workspace, classification,<br/>department, project
+    alt allowed
+        K->>DB: chunks
+        K->>DB: audit event: allowed
+        K-->>U: 200 document with chunks
+    else denied
+        K->>DB: audit event: denied with reason
+        K-->>U: 404 not found
+    end
+```
+
+#### OCR SDK
+
+`CoreManager` owns the configured cores. The registry knows how to build and check each kind of core; providers do the OCR.
+
+```mermaid
+flowchart LR
+    TOML[/"cores.toml<br/>default, fallback, cores"/] --> CFG[ManagerConfig]
+    APP["Application or<br/>MCP tool handler"] -->|"recognize / recognize_async"| MGR
+    CLI["eke-sdk CLI<br/>kinds, check, recognize"] --> MGR
+    CFG --> MGR
+
+    subgraph SKD["EKE-Skd"]
+        MGR["CoreManager<br/>routing, fallback, status,<br/>one lock per core"]
+        REG["CoreRegistry<br/>kind → factory + check"]
+        CFG
+        EP[["entry points<br/>eke_sdk.cores"]] -.-> REG
+        MGR -->|create on first use| REG
+    end
+
+    subgraph LIB["EKE-Lib-local"]
+        TES["TesseractProvider<br/>tesseract CLI"]
+        PAD["PaddleOCRProvider<br/>PaddleOCR 3.x"]
+    end
+
+    REG --> TES
+    REG --> PAD
+    REG -.-> OTHER["Other kinds<br/>remote APIs, ONNX"]
+    TES --> RES[["OCRResult<br/>regions: text, confidence, polygon"]]
+    PAD --> RES
+
+    classDef planned stroke-dasharray: 5 5
+    class OTHER planned
+```
+
+#### OCR request with fallback
+
+```mermaid
+sequenceDiagram
+    participant C as Caller
+    participant M as CoreManager
+    participant A as Core A: default
+    participant B as Core B: fallback
+
+    C->>M: recognize(page.png)
+    M->>M: route: default, then fallback list
+    M->>A: recognize (create engine on first use)
+    alt A succeeds
+        A-->>M: OCRResult
+        M-->>C: OCRResult
+    else invalid image
+        A-->>M: InvalidImageError
+        M-->>C: InvalidImageError, no retry
+    else A fails or runtime missing
+        A-->>M: error, A marked failed or unavailable
+        M->>B: recognize
+        alt B succeeds
+            B-->>M: OCRResult
+            M-->>C: OCRResult
+        else B fails
+            B-->>M: error
+            M-->>C: AllCoresFailedError with each core's error
+        end
+    end
+```
+
+#### Planned platform
 
 ```mermaid
 flowchart LR
@@ -262,37 +463,37 @@ flowchart LR
     P --> L[Audit events]
 ```
 
-The intended stack includes a Python API, Qdrant for vector search, BM25 for keyword search, and optional Neo4j for graph retrieval. An MCP server will expose authorized tools, while an agent will plan tool use and synthesize cited answers. These are design choices for the roadmap and may change as implementation proceeds.
+The planned stack is a Python modular monolith with Qdrant for vector search, BM25 for keyword search and optionally Neo4j for graph retrieval. An MCP server will expose authorized tools, and an agent will plan tool use and write cited answers. These choices may change; details and decisions are in [architecture.md](architecture.md).
 
-## Security model
+### Security model
 
-Security is part of retrieval, tool execution, and evaluation:
+Security applies to retrieval, tool execution and evaluation:
 
-1. **Tenant isolation:** Resolve the tenant from the authenticated identity, not from an untrusted tool argument.
-2. **RBAC:** Check whether a user may perform an action, such as `document:read` or `experiment:run`.
-3. **ABAC:** Check whether that user may access a particular document based on classification, department, project, and other resource attributes.
-4. **Filter before generation:** Only authorized evidence may enter retrieval results, graph paths, citations, or the model context.
-5. **Audit and trace access:** Apply the same rules to prompts, retrieved chunks, evaluation datasets, and traces because they may contain sensitive text.
+1. **Tenant isolation:** resolve the tenant from the authenticated identity, never from an untrusted tool argument.
+2. **RBAC:** check whether a user may perform an action, such as `document:read` or `experiment:run`.
+3. **ABAC:** check whether that user may access a particular document, based on classification, department, project and other attributes.
+4. **Filter before generation:** only authorized evidence may enter retrieval results, graph paths, citations or model context.
+5. **Audit and trace access:** apply the same rules to prompts, retrieved chunks, evaluation datasets and traces, because they can contain sensitive text.
 
-The initial role model is Platform Admin, Organization Admin, Knowledge Manager, AI Engineer, Evaluator, and Employee. Roles will be scoped to an organization; resource policies will narrow access further. Exact permissions and policies will be defined and tested during implementation.
+The initial roles are Platform Admin, Organization Admin, Knowledge Manager, AI Engineer, Evaluator and Employee. Roles are scoped to an organization, and resource policies narrow access further. Exact permissions will be defined and tested during implementation.
 
-## Development roadmap
+### Roadmap
 
-The roadmap is ordered by dependencies. **P0** is required for the first complete demonstration; **P1** extends it. All items are planned unless marked otherwise.
+Ordered by dependency. **P0** is required for the first complete demonstration; **P1** extends it.
 
-| Phase | Priority | Planned capabilities | Completion signal |
+| Phase | Priority | Capabilities | Done when |
 | --- | --- | --- | --- |
 | Identity and access | P0 | Organizations, workspaces, authentication, RBAC, ABAC, audit logs | Cross-tenant and unauthorized requests are denied and audited. |
-| Knowledge ingestion | P0 | Document upload, parsing, chunking, metadata, versioning, indexing | Re-ingestion updates an index without duplicate chunks. |
-| Retrieval | P0 | Permission-aware dense search, BM25, hybrid fusion, reranking | Ranked results contain stable source IDs and only authorized evidence. |
+| Knowledge ingestion | P0 | Upload, parsing and OCR, chunking, metadata, versioning, indexing | Re-ingestion updates an index without duplicate chunks. |
+| Retrieval | P0 | Permission-aware dense search, BM25, hybrid fusion, reranking | Ranked results have stable source IDs and only authorized evidence. |
 | Evaluation data | P0 | Versioned question sets, references, expected evidence | A dataset version can be reused unchanged across runs. |
-| Agent and tools | P0 | MCP knowledge server, agent tool selection, cited answers | Direct MCP calls enforce policy; insufficient evidence produces a safe response. |
-| Experiments | P0 | Repeatable runs, retrieval and answer metrics, traces | Runs preserve configuration and evaluator versions. |
-| Dashboard | P0 | Compare quality, latency, cost, and failures | Results can be filtered by pipeline, dataset, and question type. |
-| Hardening | P0 | Tenant isolation tests, prompt injection tests, deployment docs | A reviewer can launch the system and reproduce the demo. |
+| Agent and tools | P0 | MCP knowledge server, agent tool selection, cited answers | Direct MCP calls enforce policy; insufficient evidence gives a safe response. |
+| Experiments | P0 | Repeatable runs, retrieval and answer metrics, traces | Runs keep their configuration and evaluator versions. |
+| Dashboard | P0 | Compare quality, latency, cost and failures | Results can be filtered by pipeline, dataset and question type. |
+| Hardening | P0 | Tenant isolation tests, prompt injection tests, deployment docs | A reviewer can start the system and reproduce the demo. |
 | Extensions | P1 | GraphRAG, MCP tool registry, CI regression thresholds | Graph evidence respects policy and CI flags a degraded configuration. |
 
-The original feature plan maps to these phases as follows:
+The original feature IDs map to these phases:
 
 | IDs | Features |
 | --- | --- |
@@ -302,16 +503,16 @@ The original feature plan maps to these phases as follows:
 | F14–F19 | Datasets, experiment runner, metrics, observability, dashboard, regression tests |
 | F20–F21 | Security tests, deployment, documentation |
 
-## Evaluation approach
+### Evaluation
 
-Experiments will run different retrieval and agent configurations against the same versioned dataset. Planned retrieval metrics include Recall@K, MRR, and nDCG. Planned answer checks include correctness, faithfulness, and citation quality. Each run should retain its configuration, dataset version, evaluator version, latency, token usage, and cost estimates.
+Experiments run different retrieval and agent configurations against the same versioned dataset. Planned retrieval metrics are Recall@K, MRR and nDCG; planned answer checks are correctness, faithfulness and citation quality. Each run keeps its configuration, dataset version, evaluator version, latency, token usage and cost estimate.
 
-For access-controlled retrieval, Recall@K must use the **authorized relevant evidence set** for the user in that run. A system should not lose credit for excluding relevant documents the user is forbidden to see.
+For access-controlled retrieval, Recall@K is measured against the **authorized relevant evidence** for that user, so a system does not lose credit for excluding documents the user may not see.
 
-## Target demo
+### Target demo
 
-Ask the same cross-functional question as an Engineering user, a Finance user, and a user authorized for both areas. Compare the evidence each identity can access, the resulting cited answers, and the audit and evaluation records. This demonstrates both answer quality and the effect of access rules on retrieval.
+Ask the same cross-functional question as an Engineering user, a Finance user and a user authorized for both. Compare the evidence each can access, the cited answers, and the audit and evaluation records. This shows both answer quality and the effect of access rules on retrieval.
 
 ## Contributing
 
-This project is at the planning stage. Start with identity, tenant isolation, and authorization tests before adding retrieval or agent features. Keep the README aligned with implemented behavior as the platform grows.
+Start with identity, tenant isolation and authorization tests before adding retrieval or agent features. Follow the [branch workflow](#branch-workflow), and keep this README in line with what is implemented.
