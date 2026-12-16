@@ -51,7 +51,7 @@ cp EKE-UI/.env.example EKE-UI/.env
 docker compose up --build -d
 ```
 
-Keep existing `.env` files rather than overwriting them. Then open:
+For existing installations, keep your local files and add missing keys from each updated `.env.example`. With the example addresses, open the following services.
 
 - UI: <http://127.0.0.1:5173>
 - API documentation (Swagger): <http://127.0.0.1:8000/docs>
@@ -61,7 +61,9 @@ Keep existing `.env` files rather than overwriting them. Then open:
 
 - Database credentials, database name and `DATABASE_NETWORK_NAME` in `EKE-Infra/.env` and `EKE-Server/.env`. `DATABASE_MIGRATION_URL` must use the same credentials.
 - `COMPOSE_DATABASE_URL` must be reachable from the API container.
-- `EKE_NETWORK_NAME` in the API and frontend.
+- `EKE_NETWORK_NAME` in the API, frontend and MCP server.
+- Match `API_UPSTREAM` and `MCP_CONTAINER_API_URL` to `API_CONTAINER_PORT` for container traffic. Local clients use the published `API_PORT`.
+- Match the database port in `DATABASE_MIGRATION_URL` and `COMPOSE_DATABASE_URL` to `POSTGRES_CONTAINER_PORT`. Local clients use `POSTGRES_PORT`.
 
 Existing PostgreSQL volumes keep their original credentials. EKE-Infra keeps the existing `eke-ops_postgres_data` volume and applies its Alembic migrations after the database initializes. When the target database does not exist, initialization copies the legacy `eke_ops` database if one is available. Stop writers during the copy and back up important data first; the legacy database is kept but not synchronized. See [EKE-Infra](EKE-Infra/README.md).
 
@@ -96,7 +98,7 @@ Start PostgreSQL with the root Compose setup or use an existing server, then:
 cd EKE-Server
 cp .env.example .env
 uv sync
-uv run uvicorn eke_ops.main:app --reload
+uv run --env-file .env uvicorn eke_ops.main:app --reload
 ```
 
 `DATABASE_URL` uses SQLAlchemy's `postgresql+psycopg://` form and must be reachable from the backend process. Health is at <http://127.0.0.1:8000/health> and Swagger at <http://127.0.0.1:8000/docs>. For cross-origin browser access set `CORS_ALLOWED_ORIGINS`, or route `/api` through a same-origin proxy. See the [backend README](https://github.com/vantoan2905/EKE-Server/blob/dev/README.md) for container deployment.
@@ -107,8 +109,10 @@ uv run uvicorn eke_ops.main:app --reload
 
 ```bash
 cd EKE-MCP-Server
-uv sync
-EKE_API_URL=http://127.0.0.1:8000 EKE_API_TOKEN=<token> uv run eke-mcp-server
+cp -n .env.example .env
+# Set EKE_API_URL and EKE_API_TOKEN in .env.
+uv sync --locked
+uv run eke-mcp-server
 ```
 
 Or serve several users over streamable HTTP at `http://127.0.0.1:8100/mcp`, each sending `Authorization: Bearer <token>`: set `EKE_MCP_TRANSPORT=streamable-http`, or run `docker compose up -d` in `EKE-MCP-Server/` next to the stack. See its README for client setup.
