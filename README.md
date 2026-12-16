@@ -24,7 +24,7 @@ This repository coordinates eight Git submodules. Each has its own source, histo
 | [`EKE-Server`](https://github.com/vantoan2905/EKE-Server) | Backend | FastAPI: demo authentication, document authorization, cited answers (`/chat/ask`), image OCR, OCR-to-Markdown (mock) |
 | [`EKE-Infra`](https://github.com/vantoan2905/EKE-Infra) | Database | PostgreSQL service, migrations and mock data |
 | [`EKE-Lib-local`](https://github.com/vantoan2905/EKE-Lib-local) | Local OCR library | Tesseract, PaddleOCR and Marker with Markdown and JSON output |
-| [`EKE-Skd`](https://github.com/vantoan2905/EKE-Skd) | OCR SDK | Synchronous and asynchronous Python access to EKE-Core |
+| [`EKE-Skd`](https://github.com/vantoan2905/EKE-Skd) | OCR SDK | Python access to EKE-Core, named cores, fallback, health checks and CLI |
 | [`EKE-Core`](https://github.com/vantoan2905/EKE-Core) | OCR core | Standalone Python module for local OCR and third-party providers |
 | [`EKE-Lib-APIs`](https://github.com/vantoan2905/EKE-Lib-APIs) | OCR API library | Not implemented |
 | [`EKE-MCP-Server`](https://github.com/vantoan2905/EKE-MCP-Server) | MCP server | Read-only MCP tools over the API, acting with each caller's own token |
@@ -131,6 +131,10 @@ result = recognize("page.png")
 print(result.md)
 print(result.json)
 ```
+
+For multiple providers, the SDK's `CoreManager` reads named configurations
+from TOML and supports fallback, health checks and usage statistics. See the
+[SDK examples](EKE-Skd/README.md#manage-several-cores) for the Python and CLI workflows.
 
 The API's `POST /api/v1/ocr/recognize` accepts images and keeps its existing
 flat JSON response. Python applications can process PDFs through Core or the SDK.
