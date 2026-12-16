@@ -2,7 +2,7 @@
 
 **Enterprise Knowledge EvalOps** is a platform under development for building, securing and evaluating AI assistants over enterprise documents. It compares retrieval and agent approaches while enforcing access rules wherever knowledge is read or exposed.
 
-> **Status:** Phase 1 in progress. The API supports demo identity, permission-aware document reads, keyword search with cited extractive answers, image OCR and audit records. An MCP server exposes these as tools that act for the signed-in user. The OCR workspace sends images to the recognition API and PDFs to the Markdown API. Production authentication, semantic retrieval, evaluation and a backend-connected dashboard are planned. See [PLAN.md](PLAN.md) and [architecture.md](architecture.md).
+> **Status:** Phase 1 in progress. The API supports demo identity, permission-aware document reads, keyword search with cited extractive answers, image OCR and audit records. An MCP server exposes these as tools that act for the signed-in user. The OCR workspace converts PDFs and images through the Markdown API. The GPU Compose override enables local MinerU inference. Production authentication, semantic retrieval, evaluation and a backend-connected dashboard are planned. See [PLAN.md](PLAN.md) and [architecture.md](architecture.md).
 
 ## Contents
 
@@ -82,7 +82,13 @@ npm run dev
 
 Open <http://127.0.0.1:5173> or the address Vite prints. The Vite development proxy forwards `/api` to `VITE_API_PROXY_TARGET` in `EKE-UI/.env`, so start the API too. Registration, login, session checks and logout use the backend. Chat, dashboards and work management use fictional browser-local data; document management is a placeholder. Accounts from the earlier browser-only demo must be registered again.
 
-The **OCR workspace** shows a document preview next to editable Markdown. It accepts local PDF, PNG, JPEG and WebP files up to 25 MB, and the text can be copied or exported. Selecting a file previews it locally. Run OCR uploads the file to the authenticated backend. Images use the local OCR SDK, and PDFs receive sample Markdown from the default mock engine.
+The **OCR workspace** shows a document preview next to editable Markdown. It accepts local PDF, PNG, JPEG and WebP files up to 25 MB, and the text can be copied or exported. Selecting a file previews it locally. Run OCR uploads the file to the authenticated backend. Both PDFs and images use the Markdown API. The **OCR model** dropdown lists the engines registered in Core through the SDK and API. To enable real OCR with MinerU on an NVIDIA GPU, start the stack with the GPU override.
+
+```bash
+docker compose -f compose.yaml -f EKE-Server/compose.gpu.yaml up -d --build
+```
+
+The result footer shows `mineru` and the page count. The default Compose setup uses the mock Markdown engine and labels its output **Sample result**.
 
 | Sign in | Knowledge assistant | Manager dashboard |
 | --- | --- | --- |
