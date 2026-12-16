@@ -23,9 +23,9 @@ This repository coordinates eight Git submodules. Each has its own source, histo
 | [`EKE-UI`](https://github.com/vantoan2905/EKE-UI) | Frontend | React demo: authentication, chat, dashboards, work views, OCR workspace |
 | [`EKE-Server`](https://github.com/vantoan2905/EKE-Server) | Backend | FastAPI: demo authentication, document authorization, cited answers (`/chat/ask`), image OCR, OCR-to-Markdown (mock) |
 | [`EKE-Infra`](https://github.com/vantoan2905/EKE-Infra) | Database | PostgreSQL service, migrations and mock data |
-| [`EKE-Lib-local`](https://github.com/vantoan2905/EKE-Lib-local) | Local OCR library | Tesseract and PaddleOCR providers with a common result format |
-| [`EKE-Skd`](https://github.com/vantoan2905/EKE-Skd) | OCR SDK | Manages several OCR cores: configuration, routing, fallback, health, CLI |
-| [`EKE-Core`](https://github.com/vantoan2905/EKE-Core) | OCR core | Not implemented |
+| [`EKE-Lib-local`](https://github.com/vantoan2905/EKE-Lib-local) | Local OCR library | Tesseract, PaddleOCR and Marker with Markdown and JSON output |
+| [`EKE-Skd`](https://github.com/vantoan2905/EKE-Skd) | OCR SDK | Synchronous and asynchronous Python access to EKE-Core |
+| [`EKE-Core`](https://github.com/vantoan2905/EKE-Core) | OCR core | Standalone Python module for local OCR and third-party providers |
 | [`EKE-Lib-APIs`](https://github.com/vantoan2905/EKE-Lib-APIs) | OCR API library | Not implemented |
 | [`EKE-MCP-Server`](https://github.com/vantoan2905/EKE-MCP-Server) | MCP server | Read-only MCP tools over the API, acting with each caller's own token |
 
@@ -115,17 +115,25 @@ Or serve several users over streamable HTTP at `http://127.0.0.1:8100/mcp`, each
 
 ## OCR libraries
 
-OCR is split into a provider library and an SDK that manages providers. The API's `POST /api/v1/ocr/recognize` uses the SDK with Tesseract, and the MCP tool `recognize_image` calls that endpoint. `POST /api/v1/ocr/markdown` accepts a PDF or image and returns Markdown for the UI's OCR workspace; it is **simulated** for now (`is_mock: true`, a sample invoice) so the UI can be built before real OCR is connected.
-
-- **EKE-Lib-local** (`eke-ocr-local`) runs OCR on local image files with Tesseract or PaddleOCR 3.x and returns an `OCRResult` with text regions, confidence and polygons. Providers are safe to call from several threads.
-- **EKE-Skd** (`eke-sdk`) manages several named *cores*, each a configured OCR engine. `CoreManager` reads cores from TOML, creates each engine on first use, routes a request to the default or named core, falls back to the next core on failure, and reports health and usage. Other engines can be added as core kinds through a registry or the `eke_sdk.cores` entry point group. The `eke-sdk` command lists, checks and runs cores.
+Applications can import [EKE-Core](EKE-Core/README.md) directly or use
+[EKE-Skd](EKE-Skd/README.md). Core routes images and PDFs to
+[EKE-Lib-local](EKE-Lib-local/README.md) and supports installed third-party
+providers. Read `result.md` and `result.json` after one recognition call.
 
 ```bash
-cd EKE-Skd
-uv sync --python 3.12
-uv run eke-sdk check --config examples/cores.toml
-uv run eke-sdk recognize page.png --config examples/cores.toml
+python -m pip install ./EKE-Lib-local ./EKE-Core
 ```
+
+```python
+from eke_ocr_core import recognize
+
+result = recognize("page.png")
+print(result.md)
+print(result.json)
+```
+
+The API's `POST /api/v1/ocr/recognize` accepts images and keeps its existing
+flat JSON response. Python applications can process PDFs through Core or the SDK.
 
 Install Tesseract and its language data separately; install PaddleOCR with the `eke-ocr-local[paddle]` extra. Known limitations, from tests with real models:
 
@@ -283,8 +291,8 @@ flowchart LR
     end
 
     subgraph OCR
-        SDK[EKE-Skd<br/>OCR SDK: CoreManager]
-        LOCAL[EKE-Lib-local<br/>Tesseract, PaddleOCR]
+        SDK[EKE-Skd<br/>OCR SDK]
+        LOCAL[EKE-Lib-local<br/>Tesseract, PaddleOCR, Marker]
         APIS[EKE-Lib-APIs<br/>remote OCR APIs]
         CORE[EKE-Core<br/>OCR processing core]
     end
@@ -292,16 +300,15 @@ flowchart LR
     MCP[EKE-MCP-Server<br/>authorized tools]
 
     Browser --> UI -->|"/api"| API --> DB
-    SDK --> LOCAL
-    SDK -.-> APIS
-    SDK -.-> CORE
+    SDK --> CORE --> LOCAL
+    CORE -.-> APIS
     Agent -->|Bearer token| MCP
     MCP -->|same token| API
     API -->|OCR| SDK
     API -.->|ingestion| SDK
 
     classDef planned stroke-dasharray: 5 5
-    class APIS,CORE planned
+    class APIS planned
 ```
 
 #### Deployment with Docker Compose
@@ -401,66 +408,30 @@ sequenceDiagram
 
 #### OCR SDK
 
-`CoreManager` owns the configured cores. The registry knows how to build and check each kind of core; providers do the OCR.
-
-```mermaid
-flowchart LR
-    TOML[/"cores.toml<br/>default, fallback, cores"/] --> CFG[ManagerConfig]
-    APP["Application or<br/>MCP tool handler"] -->|"recognize / recognize_async"| MGR
-    CLI["eke-sdk CLI<br/>kinds, check, recognize"] --> MGR
-    CFG --> MGR
-
-    subgraph SKD["EKE-Skd"]
-        MGR["CoreManager<br/>routing, fallback, status,<br/>one lock per core"]
-        REG["CoreRegistry<br/>kind → factory + check"]
-        CFG
-        EP[["entry points<br/>eke_sdk.cores"]] -.-> REG
-        MGR -->|create on first use| REG
-    end
-
-    subgraph LIB["EKE-Lib-local"]
-        TES["TesseractProvider<br/>tesseract CLI"]
-        PAD["PaddleOCRProvider<br/>PaddleOCR 3.x"]
-    end
-
-    REG --> TES
-    REG --> PAD
-    REG -.-> OTHER["Other kinds<br/>remote APIs, ONNX"]
-    TES --> RES[["OCRResult<br/>regions: text, confidence, polygon"]]
-    PAD --> RES
-
-    classDef planned stroke-dasharray: 5 5
-    class OTHER planned
-```
-
-#### OCR request with fallback
-
 ```mermaid
 sequenceDiagram
-    participant C as Caller
-    participant M as CoreManager
-    participant A as Core A: default
-    participant B as Core B: fallback
+    participant App as Application
+    participant SDK as EKE-Skd
+    participant Core as EKE-Core
+    participant Lib as EKE-Lib-local
 
-    C->>M: recognize(page.png)
-    M->>M: route: default, then fallback list
-    M->>A: recognize (create engine on first use)
-    alt A succeeds
-        A-->>M: OCRResult
-        M-->>C: OCRResult
-    else invalid image
-        A-->>M: InvalidImageError
-        M-->>C: InvalidImageError, no retry
-    else A fails or runtime missing
-        A-->>M: error, A marked failed or unavailable
-        M->>B: recognize
-        alt B succeeds
-            B-->>M: OCRResult
-            M-->>C: OCRResult
-        else B fails
-            B-->>M: error
-            M-->>C: AllCoresFailedError with each core's error
-        end
+    alt Direct Python integration
+        App->>Core: recognize(path)
+    else SDK integration
+        App->>SDK: recognize(path) or recognize_async(path)
+        SDK->>Core: recognize(path) or recognize_async(path)
+    end
+    alt PDF
+        Core->>Lib: PDFPasser(path).extract_text()
+    else Image
+        Core->>Lib: Tesseract or PaddleOCR recognize(path)
+    end
+    Lib-->>Core: OCRResult with md and json
+    alt Direct Python integration
+        Core-->>App: Same OCRResult
+    else SDK integration
+        Core-->>SDK: Same OCRResult
+        SDK-->>App: Same OCRResult
     end
 ```
 
