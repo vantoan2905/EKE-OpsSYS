@@ -90,6 +90,17 @@ docker compose -f compose.yaml -f EKE-Server/compose.gpu.yaml up -d --build
 
 The result footer shows `mineru` and the page count. The default Compose setup uses the mock Markdown engine and labels its output **Sample result**.
 
+Open **Structured data** after OCR to extract business fields using a local
+SLM. The service returns JSON values with their original Markdown evidence.
+Fields with PDF source coordinates can be selected to highlight their source
+on the document. Enable the optional Qwen3-1.7B CPU service alongside MinerU:
+
+```bash
+docker compose -f compose.yaml -f EKE-Server/compose.gpu.yaml -f EKE-Server/compose.slm.yaml up -d --build
+```
+
+See the [backend extraction setup](EKE-Server/README.md#local-slm-information-extraction) for model configuration and the extraction API.
+
 | Sign in | Knowledge assistant | Manager dashboard |
 | --- | --- | --- |
 | ![Demo sign-in screen](docs/images/ui-login.png) | ![Demo knowledge assistant](docs/images/ui-chat.png) | ![Demo manager dashboard with sample data](docs/images/ui-dashboard.png) |
