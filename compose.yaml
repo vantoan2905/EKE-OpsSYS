@@ -11,3 +11,8 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+  worker:
+    networks: !override [eke-network, database-network]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully

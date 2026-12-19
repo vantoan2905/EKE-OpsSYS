@@ -6,6 +6,11 @@ Build a reproducible demo that ingests enterprise documents, answers questions f
 
 This plan builds on [README.md](README.md), [architecture.md](architecture.md), and the synthetic fixture in [EKE-Infra/mock_data/demo.json](EKE-Infra/mock_data/demo.json). The repository contains a runnable API and frontend; the Python CLI remains a placeholder.
 
+The [document and knowledge modules implementation plan](docs/document-knowledge-modules-plan.md)
+details Access Management, Document Library, Document Versioning, Chat with PDF,
+and Knowledge Graph. It uses the existing React/Vite frontend and expands the
+identity, ingestion, retrieval, and graph phases below into executable milestones.
+
 ## Guiding decisions
 
 - Keep one FastAPI application with feature modules under `EKE-Server/src/eke_ops/modules/`. Run MCP and background workers as separate processes that call the same application services.

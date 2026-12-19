@@ -80,7 +80,7 @@ npm install
 npm run dev
 ```
 
-Open <http://127.0.0.1:5173> or the address Vite prints. The Vite development proxy forwards `/api` to `VITE_API_PROXY_TARGET` in `EKE-UI/.env`, so start the API too. Registration, login, session checks and logout use the backend. Chat, dashboards and work management use fictional browser-local data; document management is a placeholder. Accounts from the earlier browser-only demo must be registered again.
+Open <http://127.0.0.1:5173> or the address Vite prints. The Vite development proxy forwards `/api` to `VITE_API_PROXY_TARGET` in `EKE-UI/.env`, so start the API too. Registration, login, session checks, document workflows and knowledge queries use the backend. The sample conversation workspace, dashboards and work management use fictional browser-local data. Accounts from the earlier browser-only demo must be registered again.
 
 The **OCR workspace** shows a document preview next to editable Markdown. It accepts local PDF, PNG, JPEG and WebP files up to 25 MB, and the text can be copied or exported. Selecting a file previews it locally. Run OCR uploads the file to the authenticated backend. Both PDFs and images use the Markdown API. The **OCR model** dropdown lists the engines registered in Core through the SDK and API. To enable real OCR with MinerU on an NVIDIA GPU, start the stack with the GPU override.
 
@@ -101,6 +101,26 @@ docker compose -f compose.yaml -f EKE-Server/compose.gpu.yaml -f EKE-Server/comp
 
 See the [backend extraction setup](EKE-Server/README.md#local-slm-information-extraction) for model configuration and the extraction API.
 
+### Document and knowledge workflows
+
+The authenticated document workspace supports the following features:
+
+- **Document Library** — upload a file or save an existing OCR result, search published content, filter by type, tag and workspace, review Markdown and extracted fields, and archive documents.
+- **Document Versioning** — retain original files and OCR results, publish uploaded or edited revisions, compare Markdown and fields, and restore earlier published revisions.
+- **Chat with PDF** — ask about a selected published revision using extractive retrieval or the configured local SLM. Open a cited source rectangle on the PDF when OCR coordinates are available.
+- **Knowledge Graph** — explore relationships derived from authorized document metadata and evidence-backed extraction fields. Search entities and open supporting documents.
+- **Access Management** — assign registered accounts to an organization, manage membership roles and scopes, and restrict documents to selected users. All knowledge requests use server-resolved access policies.
+
+The root Compose stack starts the ingestion worker after migrations complete. Existing local demo accounts require an organization membership. Follow the [backend membership setup](EKE-Server/README.md#development-memberships) to link the first fixture administrator, then use Access Management.
+
+To enable the optional Neo4j projection, set `NEO4J_PASSWORD` in the shell environment and add the graph override to the stack:
+
+```bash
+docker compose -f compose.yaml -f EKE-Server/compose.gpu.yaml -f EKE-Server/compose.slm.yaml -f EKE-Infra/compose.graph.yaml up -d --build
+```
+
+See the [document and knowledge modules plan](docs/document-knowledge-modules-plan.md) for the implementation status, architecture and outstanding release work.
+
 | Sign in | Knowledge assistant | Manager dashboard |
 | --- | --- | --- |
 | ![Demo sign-in screen](docs/images/ui-login.png) | ![Demo knowledge assistant](docs/images/ui-chat.png) | ![Demo manager dashboard with sample data](docs/images/ui-dashboard.png) |
@@ -117,6 +137,8 @@ cp .env.example .env
 uv sync
 uv run --env-file .env uvicorn eke_ops.main:app --reload
 ```
+
+Run `uv run python -m eke_ops.worker` from `EKE-Server` in another terminal to process document ingestion jobs using the same `.env` configuration.
 
 `DATABASE_URL` uses SQLAlchemy's `postgresql+psycopg://` form and must be reachable from the backend process. Health is at <http://127.0.0.1:8000/health> and Swagger at <http://127.0.0.1:8000/docs>. For cross-origin browser access set `CORS_ALLOWED_ORIGINS`, or route `/api` through a same-origin proxy. See the [backend README](https://github.com/vantoan2905/EKE-Server/blob/dev/README.md) for container deployment.
 
