@@ -10,6 +10,8 @@
 - [Architecture](#architecture)
 - [Repositories](#repositories)
 - [Get started](#get-started)
+  - [Run the UI on its own](#run-the-ui-on-its-own)
+  - [Document and knowledge workflows](#document-and-knowledge-workflows)
 - [OCR libraries](#ocr-libraries)
 - [Demo authentication and document access](#demo-authentication-and-document-access)
 - [Mock data](#mock-data)
@@ -18,11 +20,13 @@
 
 ## UI preview
 
-| Sign in | Knowledge assistant | Manager dashboard |
-| --- | --- | --- |
-| ![Demo sign-in screen](docs/images/ui-login.png) | ![Demo knowledge assistant](docs/images/ui-chat.png) | ![Demo manager dashboard with sample data](docs/images/ui-dashboard.png) |
+| Sign in | Knowledge assistant |
+| --- | --- |
+| ![Sign-in form over a black hole landscape](docs/images/ui-login.png) | ![Sample conversation with follow-up suggestions](docs/images/ui-chat.png) |
+| **OCR workspace** | **Chat with PDF** |
+| ![Invoice total selected in Markdown and highlighted on the PDF](docs/images/ui-ocr.png) | ![Answer with a citation pointing to the total on the original invoice](docs/images/ui-pdf-chat.png) |
 
-See the [frontend README](https://github.com/vantoan2905/EKE-UI/blob/dev/README.md) for tests and details.
+These screenshots use sample data and simulated API responses. See the [manager dashboard](docs/images/ui-dashboard.png) and the [full interface gallery](https://github.com/vantoan2905/EKE-UI/blob/dev/README.md#interface-preview).
 
 ## Architecture
 
@@ -38,7 +42,7 @@ flowchart LR
     Agent([MCP client / AI agent])
 
     subgraph Product
-        UI[EKE-UI<br/>React demo]
+        UI[EKE-UI<br/>React workspace]
         API[EKE-Server<br/>FastAPI]
         DB[(EKE-Infra<br/>PostgreSQL)]
     end
@@ -209,8 +213,8 @@ This repository coordinates eight Git submodules. Each has its own source, histo
 
 | Directory | Role | Status |
 | --- | --- | --- |
-| [`EKE-UI`](https://github.com/vantoan2905/EKE-UI) | Frontend | React demo: authentication, chat, dashboards, work views, OCR workspace |
-| [`EKE-Server`](https://github.com/vantoan2905/EKE-Server) | Backend | FastAPI: demo authentication, document authorization, cited answers (`/chat/ask`), image OCR, OCR-to-Markdown (mock) |
+| [`EKE-UI`](https://github.com/vantoan2905/EKE-UI) | Frontend | React workspace for OCR, document review, cited chat, knowledge graphs and access management, plus demo dashboards and work views |
+| [`EKE-Server`](https://github.com/vantoan2905/EKE-Server) | Backend | FastAPI services for demo authentication, document authorization, cited answers (`/chat/ask`), OCR and structured extraction |
 | [`EKE-Infra`](https://github.com/vantoan2905/EKE-Infra) | Database | PostgreSQL service, migrations and mock data |
 | [`EKE-Lib-local`](https://github.com/vantoan2905/EKE-Lib-local) | Local OCR library | Tesseract, PaddleOCR and Marker with Markdown and JSON output |
 | [`EKE-Skd`](https://github.com/vantoan2905/EKE-Skd) | OCR SDK | Python access to EKE-Core, named cores, fallback, health checks and CLI |
@@ -269,7 +273,11 @@ npm install
 npm run dev
 ```
 
-Open <http://127.0.0.1:5173> or the address Vite prints. The Vite development proxy forwards `/api` to `VITE_API_PROXY_TARGET` in `EKE-UI/.env`, so start the API too. Registration, login, session checks, document workflows and knowledge queries use the backend. The sample conversation workspace, dashboards and work management use fictional browser-local data. Accounts from the earlier browser-only demo must be registered again.
+Open <http://127.0.0.1:5173> or the address Vite prints. Start the API for registration and sign-in. Vite forwards `/api` to `VITE_API_PROXY_TARGET` in `EKE-UI/.env`. Accounts from the earlier browser-only demo must be registered again.
+
+Use **Knowledge assistant** to try sample conversations, search local history and download a transcript. The assistant, dashboards and work management use fictional data in the browser. For answers based on your documents, open **Document management** and choose **Knowledge chat** or open a published revision in **Chat with PDF**.
+
+The header lets you switch between English and Vietnamese, change the theme and pause visual effects. The browser remembers these preferences.
 
 The **OCR workspace** shows a document preview next to editable Markdown. It accepts local PDF, PNG, JPEG and WebP files up to 25 MB, and the text can be copied or exported. Selecting a file previews it locally. Run OCR uploads the file to the authenticated backend. Both PDFs and images use the Markdown API. The **OCR model** dropdown lists the engines registered in Core through the SDK and API. To enable real OCR with MinerU on an NVIDIA GPU, start the stack with the GPU override.
 
@@ -292,7 +300,7 @@ See the [backend extraction setup](EKE-Server/README.md#local-slm-information-ex
 
 ### Document and knowledge workflows
 
-The authenticated document workspace supports the following features:
+To verify an invoice total, run OCR and select the amount in **Markdown** or **Structured data**. When coordinates are available, the viewer highlights the original line. Save the result to the library, review and publish the revision, then open **Chat with PDF**. Ask “What is the total due?” and select the citation to check the answer against the same revision.
 
 - **Document Library** — upload a file or save an existing OCR result, search published content, filter by type, tag and workspace, review Markdown and extracted fields, and archive documents.
 - **Document Versioning** — retain original files and OCR results, publish uploaded or edited revisions, compare Markdown and fields, and restore earlier published revisions.
@@ -376,7 +384,7 @@ The SDK does not check who may read a document. Its caller must authenticate the
 
 The versioned API is under `/api/v1`, for example `POST /api/v1/auth/login` and `GET /api/v1/documents`; Swagger documents these routes. The unversioned endpoints remain for the current frontend and older clients.
 
-The authenticated `POST /api/v1/chat/ask` endpoint uses LangGraph to retrieve authorized excerpts and return them with citations. The UI chat still uses demo data.
+The authenticated `POST /api/v1/chat/ask` endpoint uses LangGraph to retrieve authorized excerpts and return them with citations. **Chat with PDF** and **Knowledge chat** call the unversioned `POST /chat/ask` route through the configured API base. **Knowledge assistant** uses local demo replies.
 
 ### Accounts and tokens
 
