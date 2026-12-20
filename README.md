@@ -6,6 +6,8 @@
 
 ## Contents
 
+- [UI preview](#ui-preview)
+- [Architecture](#architecture)
 - [Repositories](#repositories)
 - [Get started](#get-started)
 - [OCR libraries](#ocr-libraries)
@@ -13,6 +15,193 @@
 - [Mock data](#mock-data)
 - [Work with the repositories](#work-with-the-repositories)
 - [Design](#design)
+
+## UI preview
+
+| Sign in | Knowledge assistant | Manager dashboard |
+| --- | --- | --- |
+| ![Demo sign-in screen](docs/images/ui-login.png) | ![Demo knowledge assistant](docs/images/ui-chat.png) | ![Demo manager dashboard with sample data](docs/images/ui-dashboard.png) |
+
+See the [frontend README](https://github.com/vantoan2905/EKE-UI/blob/dev/README.md) for tests and details.
+
+## Architecture
+
+The diagrams below show what exists today and, where marked, what is planned. Solid boxes and arrows are implemented; dashed ones are planned. More flows (RBAC/ABAC decisions, background jobs, the agent loop) are in [architecture.md](architecture.md).
+
+### Components
+
+How the eight repositories fit together.
+
+```mermaid
+flowchart LR
+    Browser([Browser])
+    Agent([MCP client / AI agent])
+
+    subgraph Product
+        UI[EKE-UI<br/>React demo]
+        API[EKE-Server<br/>FastAPI]
+        DB[(EKE-Infra<br/>PostgreSQL)]
+    end
+
+    subgraph OCR
+        SDK[EKE-Skd<br/>OCR SDK]
+        LOCAL[EKE-Lib-local<br/>Tesseract, PaddleOCR, Marker]
+        APIS[EKE-Lib-APIs<br/>remote OCR APIs]
+        CORE[EKE-Core<br/>OCR processing core]
+    end
+
+    MCP[EKE-MCP-Server<br/>authorized tools]
+
+    Browser --> UI -->|"/api"| API --> DB
+    SDK --> CORE --> LOCAL
+    CORE -.-> APIS
+    Agent -->|Bearer token| MCP
+    MCP -->|same token| API
+    API -->|OCR| SDK
+    API -.->|ingestion| SDK
+
+    classDef planned stroke-dasharray: 5 5
+    class APIS planned
+```
+
+### Deployment with Docker Compose
+
+Services and networks started by `docker compose up` in this repository. Ports are the defaults and bind to `127.0.0.1`.
+
+```mermaid
+flowchart LR
+    Browser([Browser])
+
+    subgraph EN["eke-network"]
+        FE["frontend<br/>static UI, proxies /api<br/>:5173 → 80"]
+        API["api<br/>FastAPI<br/>:8000"]
+    end
+
+    subgraph DN["database-network"]
+        PG[("postgres 17<br/>:5433 → 5432")]
+        INIT["db-init<br/>creates or copies database"]
+        MIG["migrate<br/>Alembic migrations"]
+    end
+
+    VOL[("volume<br/>eke-ops_postgres_data")]
+
+    Browser -->|"http://127.0.0.1:5173"| FE
+    Browser -->|"http://127.0.0.1:8000/docs"| API
+    FE -->|"API_UPSTREAM api:8000"| API
+    API -->|COMPOSE_DATABASE_URL| PG
+    PG --- VOL
+    INIT -->|after postgres is healthy| PG
+    MIG -->|after db-init completes| PG
+    MIG -. api starts after migrate succeeds .-> API
+```
+
+### Backend layers
+
+Each request passes the JWT guard, then a controller, a service that applies the authorization policy, and a repository.
+
+```mermaid
+flowchart TB
+    REQ([HTTP request]) --> ROUTES["api/<br/>routes: /api/v1 and unversioned"]
+    ROUTES --> GUARD["infrastructure/auth/guard<br/>JWT check, @public routes skip it"]
+    GUARD --> CTRL["modules/*/controller<br/>resolves the principal via modules/user"]
+    CTRL --> SVC["modules/*/service<br/>use cases"]
+    SVC --> POLICY["modules/identity/policy<br/>@authorize(action): RBAC + ABAC"]
+    SVC --> AUDIT["modules/identity/audit<br/>record_decision"]
+    SVC --> REPO["modules/*/repository"]
+    REPO --> ORM["infrastructure/db<br/>SQLAlchemy models, session"]
+    AUDIT --> ORM
+    ORM --> PG[("PostgreSQL<br/>eke_dev schema")]
+
+    subgraph MOD["modules"]
+        CTRL
+        SVC
+        REPO
+    end
+```
+
+Modules today: `authentication` (register, login, sessions, password reset), `user`, `knowledge` (documents) and `identity` (principal, policy, audit).
+
+### Reading a document
+
+Authorization runs before any document text is loaded, and every decision is audited. A document the user may not read is reported as not found, so its existence is not revealed.
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant API as EKE-Server
+    participant G as JWT guard
+    participant I as user module
+    participant K as knowledge service
+    participant P as identity policy
+    participant DB as PostgreSQL
+
+    U->>API: GET /api/v1/documents/{id}<br/>Authorization: Bearer token
+    API->>G: verify token and session
+    G->>DB: session
+    opt missing, invalid or expired token
+        G-->>U: 401
+    end
+    API->>I: resolve principal from account
+    I->>DB: linked user: organization, role,<br/>departments, projects
+    opt account not linked to a user
+        I-->>U: 403
+    end
+    API->>K: read_document(id, principal)
+    K->>DB: document metadata
+    K->>P: authorize document:read<br/>role, tenant, workspace, classification,<br/>department, project
+    alt allowed
+        K->>DB: chunks
+        K->>DB: audit event: allowed
+        K-->>U: 200 document with chunks
+    else denied
+        K->>DB: audit event: denied with reason
+        K-->>U: 404 not found
+    end
+```
+
+### OCR SDK
+
+```mermaid
+sequenceDiagram
+    participant App as Application
+    participant SDK as EKE-Skd
+    participant Core as EKE-Core
+    participant Lib as EKE-Lib-local
+
+    alt Direct Python integration
+        App->>Core: recognize(path)
+    else SDK integration
+        App->>SDK: recognize(path) or recognize_async(path)
+        SDK->>Core: recognize(path) or recognize_async(path)
+    end
+    alt PDF
+        Core->>Lib: PDFPasser(path).extract_text()
+    else Image
+        Core->>Lib: Tesseract or PaddleOCR recognize(path)
+    end
+    Lib-->>Core: OCRResult with md and json
+    alt Direct Python integration
+        Core-->>App: Same OCRResult
+    else SDK integration
+        Core-->>SDK: Same OCRResult
+        SDK-->>App: Same OCRResult
+    end
+```
+
+### Planned platform
+
+```mermaid
+flowchart LR
+    U[User or agent] --> API[Authenticated API / MCP server]
+    API --> P[Authorization policy]
+    P --> R[Authorized retrieval]
+    R --> K[(Documents and indexes)]
+    R --> A[Answer with citations]
+    API --> E[Evaluation and traces]
+    P --> L[Audit events]
+```
+
+The planned stack is a Python modular monolith with Qdrant for vector search, BM25 for keyword search and optionally Neo4j for graph retrieval. An MCP server will expose authorized tools, and an agent will plan tool use and write cited answers. These choices may change; details and decisions are in [architecture.md](architecture.md).
 
 ## Repositories
 
@@ -120,12 +309,6 @@ docker compose -f compose.yaml -f EKE-Server/compose.gpu.yaml -f EKE-Server/comp
 ```
 
 See the [document and knowledge modules plan](docs/document-knowledge-modules-plan.md) for the implementation status, architecture and outstanding release work.
-
-| Sign in | Knowledge assistant | Manager dashboard |
-| --- | --- | --- |
-| ![Demo sign-in screen](docs/images/ui-login.png) | ![Demo knowledge assistant](docs/images/ui-chat.png) | ![Demo manager dashboard with sample data](docs/images/ui-dashboard.png) |
-
-See the [frontend README](https://github.com/vantoan2905/EKE-UI/blob/dev/README.md) for tests and details.
 
 ### Run the API on its own
 
@@ -317,185 +500,6 @@ git commit -m "Update EKE-Skd"
 Configure GitHub authentication before fetching or pushing private repositories.
 
 ## Design
-
-### Architecture
-
-The diagrams below show what exists today and, where marked, what is planned. Solid boxes and arrows are implemented; dashed ones are planned. More flows (RBAC/ABAC decisions, background jobs, the agent loop) are in [architecture.md](architecture.md).
-
-#### Components
-
-How the eight repositories fit together.
-
-```mermaid
-flowchart LR
-    Browser([Browser])
-    Agent([MCP client / AI agent])
-
-    subgraph Product
-        UI[EKE-UI<br/>React demo]
-        API[EKE-Server<br/>FastAPI]
-        DB[(EKE-Infra<br/>PostgreSQL)]
-    end
-
-    subgraph OCR
-        SDK[EKE-Skd<br/>OCR SDK]
-        LOCAL[EKE-Lib-local<br/>Tesseract, PaddleOCR, Marker]
-        APIS[EKE-Lib-APIs<br/>remote OCR APIs]
-        CORE[EKE-Core<br/>OCR processing core]
-    end
-
-    MCP[EKE-MCP-Server<br/>authorized tools]
-
-    Browser --> UI -->|"/api"| API --> DB
-    SDK --> CORE --> LOCAL
-    CORE -.-> APIS
-    Agent -->|Bearer token| MCP
-    MCP -->|same token| API
-    API -->|OCR| SDK
-    API -.->|ingestion| SDK
-
-    classDef planned stroke-dasharray: 5 5
-    class APIS planned
-```
-
-#### Deployment with Docker Compose
-
-Services and networks started by `docker compose up` in this repository. Ports are the defaults and bind to `127.0.0.1`.
-
-```mermaid
-flowchart LR
-    Browser([Browser])
-
-    subgraph EN["eke-network"]
-        FE["frontend<br/>static UI, proxies /api<br/>:5173 → 80"]
-        API["api<br/>FastAPI<br/>:8000"]
-    end
-
-    subgraph DN["database-network"]
-        PG[("postgres 17<br/>:5433 → 5432")]
-        INIT["db-init<br/>creates or copies database"]
-        MIG["migrate<br/>Alembic migrations"]
-    end
-
-    VOL[("volume<br/>eke-ops_postgres_data")]
-
-    Browser -->|"http://127.0.0.1:5173"| FE
-    Browser -->|"http://127.0.0.1:8000/docs"| API
-    FE -->|"API_UPSTREAM api:8000"| API
-    API -->|COMPOSE_DATABASE_URL| PG
-    PG --- VOL
-    INIT -->|after postgres is healthy| PG
-    MIG -->|after db-init completes| PG
-    MIG -. api starts after migrate succeeds .-> API
-```
-
-#### Backend layers
-
-Each request passes the JWT guard, then a controller, a service that applies the authorization policy, and a repository.
-
-```mermaid
-flowchart TB
-    REQ([HTTP request]) --> ROUTES["api/<br/>routes: /api/v1 and unversioned"]
-    ROUTES --> GUARD["infrastructure/auth/guard<br/>JWT check, @public routes skip it"]
-    GUARD --> CTRL["modules/*/controller<br/>resolves the principal via modules/user"]
-    CTRL --> SVC["modules/*/service<br/>use cases"]
-    SVC --> POLICY["modules/identity/policy<br/>@authorize(action): RBAC + ABAC"]
-    SVC --> AUDIT["modules/identity/audit<br/>record_decision"]
-    SVC --> REPO["modules/*/repository"]
-    REPO --> ORM["infrastructure/db<br/>SQLAlchemy models, session"]
-    AUDIT --> ORM
-    ORM --> PG[("PostgreSQL<br/>eke_dev schema")]
-
-    subgraph MOD["modules"]
-        CTRL
-        SVC
-        REPO
-    end
-```
-
-Modules today: `authentication` (register, login, sessions, password reset), `user`, `knowledge` (documents) and `identity` (principal, policy, audit).
-
-#### Reading a document
-
-Authorization runs before any document text is loaded, and every decision is audited. A document the user may not read is reported as not found, so its existence is not revealed.
-
-```mermaid
-sequenceDiagram
-    actor U as User
-    participant API as EKE-Server
-    participant G as JWT guard
-    participant I as user module
-    participant K as knowledge service
-    participant P as identity policy
-    participant DB as PostgreSQL
-
-    U->>API: GET /api/v1/documents/{id}<br/>Authorization: Bearer token
-    API->>G: verify token and session
-    G->>DB: session
-    opt missing, invalid or expired token
-        G-->>U: 401
-    end
-    API->>I: resolve principal from account
-    I->>DB: linked user: organization, role,<br/>departments, projects
-    opt account not linked to a user
-        I-->>U: 403
-    end
-    API->>K: read_document(id, principal)
-    K->>DB: document metadata
-    K->>P: authorize document:read<br/>role, tenant, workspace, classification,<br/>department, project
-    alt allowed
-        K->>DB: chunks
-        K->>DB: audit event: allowed
-        K-->>U: 200 document with chunks
-    else denied
-        K->>DB: audit event: denied with reason
-        K-->>U: 404 not found
-    end
-```
-
-#### OCR SDK
-
-```mermaid
-sequenceDiagram
-    participant App as Application
-    participant SDK as EKE-Skd
-    participant Core as EKE-Core
-    participant Lib as EKE-Lib-local
-
-    alt Direct Python integration
-        App->>Core: recognize(path)
-    else SDK integration
-        App->>SDK: recognize(path) or recognize_async(path)
-        SDK->>Core: recognize(path) or recognize_async(path)
-    end
-    alt PDF
-        Core->>Lib: PDFPasser(path).extract_text()
-    else Image
-        Core->>Lib: Tesseract or PaddleOCR recognize(path)
-    end
-    Lib-->>Core: OCRResult with md and json
-    alt Direct Python integration
-        Core-->>App: Same OCRResult
-    else SDK integration
-        Core-->>SDK: Same OCRResult
-        SDK-->>App: Same OCRResult
-    end
-```
-
-#### Planned platform
-
-```mermaid
-flowchart LR
-    U[User or agent] --> API[Authenticated API / MCP server]
-    API --> P[Authorization policy]
-    P --> R[Authorized retrieval]
-    R --> K[(Documents and indexes)]
-    R --> A[Answer with citations]
-    API --> E[Evaluation and traces]
-    P --> L[Audit events]
-```
-
-The planned stack is a Python modular monolith with Qdrant for vector search, BM25 for keyword search and optionally Neo4j for graph retrieval. An MCP server will expose authorized tools, and an agent will plan tool use and write cited answers. These choices may change; details and decisions are in [architecture.md](architecture.md).
 
 ### Security model
 
