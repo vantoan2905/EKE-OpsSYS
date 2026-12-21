@@ -22,11 +22,11 @@
 
 | Sign in | Knowledge assistant |
 | --- | --- |
-| ![Sign-in form over a black hole landscape](docs/images/ui-login.png) | ![Sample conversation with follow-up suggestions](docs/images/ui-chat.png) |
-| **OCR workspace** | **Chat with PDF** |
-| ![Invoice total selected in Markdown and highlighted on the PDF](docs/images/ui-ocr.png) | ![Answer with a citation pointing to the total on the original invoice](docs/images/ui-pdf-chat.png) |
+| ![Sign-in form over a black hole landscape](docs/images/ui-login.png) | ![Authenticated conversation with document citations](docs/images/ui-chat.png) |
+| **Workspace overview** | **Cited document** |
+| ![Authorized document metrics](docs/images/ui-dashboard.png) | ![Document revision opened from an answer](docs/images/ui-chat-source.png) |
 
-These screenshots use sample data and simulated API responses. See the [manager dashboard](docs/images/ui-dashboard.png) and the [full interface gallery](https://github.com/vantoan2905/EKE-UI/blob/dev/README.md#interface-preview).
+These screenshots show the UI connected to FastAPI and an isolated PostgreSQL database containing synthetic documents. See the [PDF OCR example](docs/images/ui-ocr.png), [PDF citation example](docs/images/ui-pdf-chat.png) and [full interface gallery](https://github.com/vantoan2905/EKE-UI/blob/dev/README.md#interface-preview).
 
 ## Architecture
 
@@ -213,7 +213,7 @@ This repository coordinates eight Git submodules. Each has its own source, histo
 
 | Directory | Role | Status |
 | --- | --- | --- |
-| [`EKE-UI`](https://github.com/vantoan2905/EKE-UI) | Frontend | React workspace for OCR, document review, cited chat, knowledge graphs and access management, plus demo dashboards and work views |
+| [`EKE-UI`](https://github.com/vantoan2905/EKE-UI) | Frontend | React workspace for OCR, document review, cited chat, knowledge graphs and access management, and an authenticated workspace overview |
 | [`EKE-Server`](https://github.com/vantoan2905/EKE-Server) | Backend | FastAPI services for demo authentication, document authorization, cited answers (`/chat/ask`), OCR and structured extraction |
 | [`EKE-Infra`](https://github.com/vantoan2905/EKE-Infra) | Database | PostgreSQL service, migrations and mock data |
 | [`EKE-Lib-local`](https://github.com/vantoan2905/EKE-Lib-local) | Local OCR library | Tesseract, PaddleOCR and Marker with Markdown and JSON output |
@@ -275,7 +275,7 @@ npm run dev
 
 Open <http://127.0.0.1:5173> or the address Vite prints. Start the API for registration and sign-in. Vite forwards `/api` to `VITE_API_PROXY_TARGET` in `EKE-UI/.env`. Accounts from the earlier browser-only demo must be registered again.
 
-Use **Knowledge assistant** to try sample conversations, search local history and download a transcript. The assistant, dashboards and work management use fictional data in the browser. For answers based on your documents, open **Document management** and choose **Knowledge chat** or open a published revision in **Chat with PDF**.
+Use **Knowledge assistant** to ask questions about authorized documents and open their citations. Search or export the current session transcript. The workspace overview reads account membership and document counts from the server. A newly registered account needs an organization membership for document access. Open a published revision in **Chat with PDF** for revision-scoped questions.
 
 The header lets you switch between English and Vietnamese, change the theme and pause visual effects. The browser remembers these preferences.
 
@@ -304,7 +304,7 @@ To verify an invoice total, run OCR and select the amount in **Markdown** or **S
 
 - **Document Library** — upload a file or save an existing OCR result, search published content, filter by type, tag and workspace, review Markdown and extracted fields, and archive documents.
 - **Document Versioning** — retain original files and OCR results, publish uploaded or edited revisions, compare Markdown and fields, and restore earlier published revisions.
-- **Chat with PDF** — ask about a selected published revision using extractive retrieval or the configured local SLM. Open a cited source rectangle on the PDF when OCR coordinates are available.
+- **Chat with PDF** — ask about a selected published revision using extractive retrieval, the configured local SLM or OpenAI. Open a cited source rectangle on the PDF when OCR coordinates are available.
 - **Knowledge Graph** — explore relationships derived from authorized document metadata and evidence-backed extraction fields. Search entities and open supporting documents.
 - **Access Management** — assign registered accounts to an organization, manage membership roles and scopes, and restrict documents to selected users. All knowledge requests use server-resolved access policies.
 
@@ -384,7 +384,12 @@ The SDK does not check who may read a document. Its caller must authenticate the
 
 The versioned API is under `/api/v1`, for example `POST /api/v1/auth/login` and `GET /api/v1/documents`; Swagger documents these routes. The unversioned endpoints remain for the current frontend and older clients.
 
-The authenticated `POST /api/v1/chat/ask` endpoint uses LangGraph to retrieve authorized excerpts and return them with citations. **Chat with PDF** and **Knowledge chat** call the unversioned `POST /chat/ask` route through the configured API base. **Knowledge assistant** uses local demo replies.
+The authenticated `POST /api/v1/chat/ask` endpoint uses LangGraph to retrieve authorized excerpts and return them with citations. **Knowledge assistant** and **Chat with PDF** call the unversioned `POST /chat/ask` route through the configured API base. Each answer uses the selected server model and authorized document evidence.
+
+To enable ChatGPT for chat, set `CHAT_DEFAULT_MODE=openai`,
+`OPENAI_API_KEY` and `OPENAI_MODEL` in `EKE-Server/.env`.
+The UI's automatic mode uses the configured provider. See the
+[OpenAI chat setup](EKE-Server/README.md#chatgpt-via-openai).
 
 ### Accounts and tokens
 
