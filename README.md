@@ -2,7 +2,7 @@
 
 **Enterprise Knowledge EvalOps** is a platform under development for building, securing and evaluating AI assistants over enterprise documents. It compares retrieval and agent approaches while enforcing access rules wherever knowledge is read or exposed.
 
-> **Status:** Phase 1 in progress. The API supports demo identity, permission-aware document reads, keyword search with cited extractive answers, image OCR and audit records. An MCP server exposes these as tools that act for the signed-in user. The OCR workspace converts PDFs and images through the Markdown API. The GPU Compose override enables local MinerU inference. Production authentication, semantic retrieval, evaluation and a backend-connected dashboard are planned. See [PLAN.md](PLAN.md) and [architecture.md](architecture.md).
+> **Status:** Phases 2–5 (retrieval, evaluation, agent, background runs, traces and the evaluation dashboard) are implemented; production authentication from Phase 1 remains. The API supports demo identity, permission-aware document reads, keyword search with cited extractive answers, image OCR and audit records. An MCP server exposes these as tools that act for the signed-in user. The OCR workspace converts PDFs and images through the Markdown API. The GPU Compose override enables local MinerU inference. Retrieval experiments run the demo dataset with `uv run eke-ops-eval` and report Recall@K, MRR, nDCG, citation quality and access violations. Search supports keyword, dense (Qdrant with local fastembed embeddings) and hybrid retrieval, and every dense candidate is rechecked against the access policy. A bounded knowledge agent (`/agent/ask`, MCP `ask_agent`) answers multi-part questions and may cite only evidence its tools returned for the user. Experiment runs can be queued for the worker. Every search, chat and agent request leaves an access-aware trace, and an evaluation dashboard compares runs per case. An ERP modelled on ERPNext covers the selling, buying, stock and accounting cycle: submittable documents, double-entry and stock ledgers, and financial reports (see [the backend README](EKE-Server/README.md#erp)). Production authentication is planned. See [PLAN.md](PLAN.md) and [architecture.md](architecture.md).
 
 ## Contents
 
@@ -22,11 +22,11 @@
 
 | Sign in | Knowledge assistant |
 | --- | --- |
-| ![Sign-in form over a black hole landscape](docs/images/ui-login.png) | ![Sample conversation with follow-up suggestions](docs/images/ui-chat.png) |
-| **OCR workspace** | **Chat with PDF** |
-| ![Invoice total selected in Markdown and highlighted on the PDF](docs/images/ui-ocr.png) | ![Answer with a citation pointing to the total on the original invoice](docs/images/ui-pdf-chat.png) |
+| ![Sign-in form over a black hole landscape](docs/images/ui-login.png) | ![Authenticated conversation with document citations](docs/images/ui-chat.png) |
+| **Workspace overview** | **Cited document** |
+| ![Authorized document metrics](docs/images/ui-dashboard.png) | ![Document revision opened from an answer](docs/images/ui-chat-source.png) |
 
-These screenshots use sample data and simulated API responses. See the [manager dashboard](docs/images/ui-dashboard.png) and the [full interface gallery](https://github.com/vantoan2905/EKE-UI/blob/dev/README.md#interface-preview).
+These screenshots show the UI connected to FastAPI and an isolated PostgreSQL database containing synthetic documents. See the [PDF OCR example](docs/images/ui-ocr.png), [PDF citation example](docs/images/ui-pdf-chat.png) and [full interface gallery](https://github.com/vantoan2905/EKE-UI/blob/dev/README.md#interface-preview).
 
 ## Architecture
 
@@ -213,7 +213,7 @@ This repository coordinates eight Git submodules. Each has its own source, histo
 
 | Directory | Role | Status |
 | --- | --- | --- |
-| [`EKE-UI`](https://github.com/vantoan2905/EKE-UI) | Frontend | React workspace for OCR, document review, cited chat, knowledge graphs and access management, plus demo dashboards and work views |
+| [`EKE-UI`](https://github.com/vantoan2905/EKE-UI) | Frontend | React workspace for OCR, document review, cited chat, knowledge graphs and access management, and an authenticated workspace overview |
 | [`EKE-Server`](https://github.com/vantoan2905/EKE-Server) | Backend | FastAPI services for demo authentication, document authorization, cited answers (`/chat/ask`), OCR and structured extraction |
 | [`EKE-Infra`](https://github.com/vantoan2905/EKE-Infra) | Database | PostgreSQL service, migrations and mock data |
 | [`EKE-Lib-local`](https://github.com/vantoan2905/EKE-Lib-local) | Local OCR library | Tesseract, PaddleOCR and Marker with Markdown and JSON output |
@@ -275,7 +275,7 @@ npm run dev
 
 Open <http://127.0.0.1:5173> or the address Vite prints. Start the API for registration and sign-in. Vite forwards `/api` to `VITE_API_PROXY_TARGET` in `EKE-UI/.env`. Accounts from the earlier browser-only demo must be registered again.
 
-Use **Knowledge assistant** to try sample conversations, search local history and download a transcript. The assistant, dashboards and work management use fictional data in the browser. For answers based on your documents, open **Document management** and choose **Knowledge chat** or open a published revision in **Chat with PDF**.
+Use **Knowledge assistant** to ask questions about authorized documents and open their citations. Search or export the current session transcript. The workspace overview reads account membership and document counts from the server. A newly registered account needs an organization membership for document access. Open a published revision in **Chat with PDF** for revision-scoped questions.
 
 The header lets you switch between English and Vietnamese, change the theme and pause visual effects. The browser remembers these preferences.
 
@@ -304,7 +304,7 @@ To verify an invoice total, run OCR and select the amount in **Markdown** or **S
 
 - **Document Library** — upload a file or save an existing OCR result, search published content, filter by type, tag and workspace, review Markdown and extracted fields, and archive documents.
 - **Document Versioning** — retain original files and OCR results, publish uploaded or edited revisions, compare Markdown and fields, and restore earlier published revisions.
-- **Chat with PDF** — ask about a selected published revision using extractive retrieval or the configured local SLM. Open a cited source rectangle on the PDF when OCR coordinates are available.
+- **Chat with PDF** — ask about a selected published revision using extractive retrieval, the configured local SLM or OpenAI. Open a cited source rectangle on the PDF when OCR coordinates are available.
 - **Knowledge Graph** — explore relationships derived from authorized document metadata and evidence-backed extraction fields. Search entities and open supporting documents.
 - **Access Management** — assign registered accounts to an organization, manage membership roles and scopes, and restrict documents to selected users. All knowledge requests use server-resolved access policies.
 
@@ -384,7 +384,12 @@ The SDK does not check who may read a document. Its caller must authenticate the
 
 The versioned API is under `/api/v1`, for example `POST /api/v1/auth/login` and `GET /api/v1/documents`; Swagger documents these routes. The unversioned endpoints remain for the current frontend and older clients.
 
-The authenticated `POST /api/v1/chat/ask` endpoint uses LangGraph to retrieve authorized excerpts and return them with citations. **Chat with PDF** and **Knowledge chat** call the unversioned `POST /chat/ask` route through the configured API base. **Knowledge assistant** uses local demo replies.
+The authenticated `POST /api/v1/chat/ask` endpoint uses LangGraph to retrieve authorized excerpts and return them with citations. **Knowledge assistant** and **Chat with PDF** call the unversioned `POST /chat/ask` route through the configured API base. Each answer uses the selected server model and authorized document evidence.
+
+To enable ChatGPT for chat, set `CHAT_DEFAULT_MODE=openai`,
+`OPENAI_API_KEY` and `OPENAI_MODEL` in `EKE-Server/.env`.
+The UI's automatic mode uses the configured provider. See the
+[OpenAI chat setup](EKE-Server/README.md#chatgpt-via-openai).
 
 ### Accounts and tokens
 
@@ -549,13 +554,22 @@ The original feature IDs map to these phases:
 
 ### Evaluation
 
-Experiments run different retrieval and agent configurations against the same versioned dataset. Planned retrieval metrics are Recall@K, MRR and nDCG; planned answer checks are correctness, faithfulness and citation quality. Each run keeps its configuration, dataset version, evaluator version, latency, token usage and cost estimate.
+Experiments run different retrieval and agent configurations against the same versioned dataset. Retrieval metrics (Recall@K, MRR, nDCG) and citation precision and recall are implemented; see [the backend README](EKE-Server/README.md#evaluation-and-experiments). Answer correctness, key facts and faithfulness are checked lexically. Each run keeps its configuration, dataset version, evaluator version, latency, token usage and cost estimate.
 
 For access-controlled retrieval, Recall@K is measured against the **authorized relevant evidence** for that user, so a system does not lose credit for excluding documents the user may not see.
 
 ### Target demo
 
 Ask the same cross-functional question as an Engineering user, a Finance user and a user authorized for both. Compare the evidence each can access, the cited answers, and the audit and evaluation records. This shows both answer quality and the effect of access rules on retrieval.
+
+From a fresh checkout:
+
+1. Start the stack with Qdrant: copy the three `.env.example` files as in [Run the full stack](#run-the-full-stack-with-docker-compose), then run `docker compose -f compose.yaml -f EKE-Infra/compose.qdrant.yaml up --build -d`.
+2. Load the Atlas fixture as described in [Mock data](#mock-data).
+3. Build the vector index: `docker compose exec api eke-ops-index`.
+4. Sign in as each demo user (see [Accounts and tokens](#accounts-and-tokens)) and ask *"When is the Atlas pilot release, and what is its approved budget?"* through `POST /api/v1/agent/ask`. `user-eng` (Engineering) gets the release date, 15 March 2027, and is told the budget is not available. `user-fin` (Finance) gets the reverse. `user-cross` (both departments) gets both answers, each with its own citation. `user-other` (another project) gets an abstention.
+5. As an Evaluator or Organization Admin, compare configurations: `docker compose exec api eke-ops-eval` prints the table and exits non-zero on any access violation. Alternatively, start runs with `"background": true` and let the worker execute them.
+6. Compare two runs per case in the evaluation dashboard (`EvaluationDashboard` in EKE-UI), and inspect allowed and denied requests with `GET /api/v1/traces` and `GET /api/v1/observability/summary`.
 
 ## Contributing
 
