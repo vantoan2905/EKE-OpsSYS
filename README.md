@@ -22,11 +22,13 @@
 
 | Sign in | Knowledge assistant |
 | --- | --- |
-| ![Sign-in form over a black hole landscape](docs/images/ui-login.png) | ![Authenticated conversation with document citations](docs/images/ui-chat.png) |
+| ![Sign-in form beside the reading room background](docs/images/ui-login.png) | ![Authenticated conversation with document citations](docs/images/ui-chat.png) |
 | **Workspace overview** | **Cited document** |
 | ![Authorized document metrics](docs/images/ui-dashboard.png) | ![Document revision opened from an answer](docs/images/ui-chat-source.png) |
+| **ERP** | **Evaluation** |
+| ![Submitted sales order with its next documents](docs/images/ui-erp.png) | ![Two retrieval runs compared metric by metric](docs/images/ui-evaluation.png) |
 
-These screenshots show the UI connected to FastAPI and an isolated PostgreSQL database containing synthetic documents. See the [PDF OCR example](docs/images/ui-ocr.png), [PDF citation example](docs/images/ui-pdf-chat.png) and [full interface gallery](https://github.com/vantoan2905/EKE-UI/blob/dev/README.md#interface-preview).
+These screenshots show the UI connected to FastAPI and an isolated PostgreSQL database containing synthetic documents and demo ERP records. The workspace navigation sits in a vertical sidebar on the right. See the [PDF OCR example](docs/images/ui-ocr.png), [PDF citation example](docs/images/ui-pdf-chat.png) and [full interface gallery](https://github.com/vantoan2905/EKE-UI/blob/dev/README.md#interface-preview).
 
 ## Architecture
 
