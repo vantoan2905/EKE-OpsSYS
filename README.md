@@ -2,7 +2,7 @@
 
 **Enterprise Knowledge EvalOps** is a platform under development for building, securing and evaluating AI assistants over enterprise documents. It compares retrieval and agent approaches while enforcing access rules wherever knowledge is read or exposed.
 
-> **Status:** Phase 1 in progress. The API supports demo identity, permission-aware document reads, keyword search with cited extractive answers, image OCR and audit records. An MCP server exposes these as tools that act for the signed-in user. The OCR workspace converts PDFs and images through the Markdown API. The GPU Compose override enables local MinerU inference. Production authentication, semantic retrieval, evaluation and a backend-connected dashboard are planned. See [PLAN.md](PLAN.md) and [architecture.md](architecture.md).
+> **Status:** Phase 1 in progress. The API supports demo identity, permission-aware document reads, keyword search with cited extractive answers, image OCR and audit records. An MCP server exposes these as tools that act for the signed-in user. The OCR workspace converts PDFs and images through the Markdown API. The GPU Compose override enables local MinerU inference. Retrieval experiments run the demo dataset with `uv run eke-ops-eval` and report Recall@K, MRR, nDCG, citation quality and access violations. Production authentication, semantic retrieval and an evaluation dashboard are planned. See [PLAN.md](PLAN.md) and [architecture.md](architecture.md).
 
 ## Contents
 
@@ -554,7 +554,7 @@ The original feature IDs map to these phases:
 
 ### Evaluation
 
-Experiments run different retrieval and agent configurations against the same versioned dataset. Planned retrieval metrics are Recall@K, MRR and nDCG; planned answer checks are correctness, faithfulness and citation quality. Each run keeps its configuration, dataset version, evaluator version, latency, token usage and cost estimate.
+Experiments run different retrieval and agent configurations against the same versioned dataset. Retrieval metrics (Recall@K, MRR, nDCG) and citation precision and recall are implemented; see [the backend README](EKE-Server/README.md#evaluation-and-experiments). Planned answer checks are correctness and faithfulness. Each run keeps its configuration, dataset version, evaluator version, latency, token usage and cost estimate.
 
 For access-controlled retrieval, Recall@K is measured against the **authorized relevant evidence** for that user, so a system does not lose credit for excluding documents the user may not see.
 

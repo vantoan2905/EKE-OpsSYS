@@ -54,7 +54,14 @@ identity, ingestion, retrieval, and graph phases below into executable milestone
 
 **Done when:** keyword, dense, and hybrid search use the same API; all returned hits have stable citations; re-ingestion is idempotent; forbidden chunks never appear in results, even when they match the query best.
 
-## Phase 3 — Evaluation and experiments
+## Phase 3 — Evaluation and experiments (implemented for keyword retrieval)
+
+Implemented: the dataset checksum and validation, the synchronous runner,
+Recall@K, MRR, nDCG, citation precision and recall, abstention accuracy, access-violation
+detection, the experiment API, and the `uv run eke-ops-eval` command. Dense and hybrid
+configurations are recorded as failed with `retriever_unavailable` until Phase 2 adds
+those retrievers. Still open: a worker for large jobs, token usage from model answers,
+and database-enforced dataset immutability (runs detect changes through the checksum).
 
 **Build**
 
