@@ -2,7 +2,7 @@
 
 **Enterprise Knowledge EvalOps** is a platform under development for building, securing and evaluating AI assistants over enterprise documents. It compares retrieval and agent approaches while enforcing access rules wherever knowledge is read or exposed.
 
-> **Status:** Phase 1 in progress. The API supports demo identity, permission-aware document reads, keyword search with cited extractive answers, image OCR and audit records. An MCP server exposes these as tools that act for the signed-in user. The OCR workspace converts PDFs and images through the Markdown API. The GPU Compose override enables local MinerU inference. Retrieval experiments run the demo dataset with `uv run eke-ops-eval` and report Recall@K, MRR, nDCG, citation quality and access violations. Production authentication, semantic retrieval and an evaluation dashboard are planned. See [PLAN.md](PLAN.md) and [architecture.md](architecture.md).
+> **Status:** Phase 1 in progress. The API supports demo identity, permission-aware document reads, keyword search with cited extractive answers, image OCR and audit records. An MCP server exposes these as tools that act for the signed-in user. The OCR workspace converts PDFs and images through the Markdown API. The GPU Compose override enables local MinerU inference. Retrieval experiments run the demo dataset with `uv run eke-ops-eval` and report Recall@K, MRR, nDCG, citation quality and access violations. Search supports keyword, dense (Qdrant with local fastembed embeddings) and hybrid retrieval, and every dense candidate is rechecked against the access policy. Production authentication and an evaluation dashboard are planned. See [PLAN.md](PLAN.md) and [architecture.md](architecture.md).
 
 ## Contents
 

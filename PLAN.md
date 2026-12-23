@@ -42,7 +42,20 @@ identity, ingestion, retrieval, and graph phases below into executable milestone
 
 **Done when:** the same Atlas question yields different readable evidence for `user-eng`, `user-fin`, `user-cross`, and `user-other`; forbidden reads and cross-tenant IDs are denied and audited.
 
-## Phase 2 — Knowledge ingestion and retrieval
+## Phase 2 — Knowledge ingestion and retrieval (implemented)
+
+Implemented: `POST /search` with keyword, dense (Qdrant) and hybrid (RRF)
+retrievers behind one interface. Dense candidates are filtered by access payload
+and rechecked in PostgreSQL. Local fastembed, OpenAI and hashing embedders are
+available, with one collection per model. Index sync runs after publish,
+restore, access changes and archive, and `eke-ops-index` rebuilds the index.
+Retriever versions and fusion details are returned in hit metadata. Upload,
+versioning and deterministic `{version_id}:{block}` chunk IDs predate this phase.
+On the demo dataset with `BAAI/bge-small-en-v1.5`, dense retrieval reaches
+Recall@3 1.0 and MRR 1.0, against 0.929 and 0.762 for keyword. With
+`dense_min_score` 0.6 it also abstains correctly for the other tenant. Still
+open: syncing the index through the worker instead of in the request, and an
+outbox for syncs that fail.
 
 **Build**
 
@@ -58,9 +71,7 @@ identity, ingestion, retrieval, and graph phases below into executable milestone
 
 Implemented: the dataset checksum and validation, the synchronous runner,
 Recall@K, MRR, nDCG, citation precision and recall, abstention accuracy, access-violation
-detection, the experiment API, and the `uv run eke-ops-eval` command. Dense and hybrid
-configurations are recorded as failed with `retriever_unavailable` until Phase 2 adds
-those retrievers. Still open: a worker for large jobs, token usage from model answers,
+detection, the experiment API, and the `uv run eke-ops-eval` command. Still open: a worker for large jobs, token usage from model answers,
 and database-enforced dataset immutability (runs detect changes through the checksum).
 
 **Build**
