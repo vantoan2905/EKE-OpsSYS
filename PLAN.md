@@ -136,6 +136,32 @@ Still open:
 
 **Done when:** a reviewer can start the stack from a fresh checkout, reproduce the cross-functional Atlas demo, compare two runs in the UI, and inspect why a result was allowed or denied.
 
+## ERP extension — Core trade cycle (implemented)
+
+The ERP is modelled on ERPNext and lives in EKE-Server's `erp` module. It
+reuses the platform's identity, tenancy and audit log.
+
+Implemented:
+
+- Companies with a standard chart of accounts, plus warehouses, customers, suppliers and items.
+- Submittable documents (draft → submitted → cancelled, then amend) with naming series and "make next document" mapping.
+- Selling: quotation, sales order, delivery note and sales invoice.
+- Buying: purchase order, purchase receipt and purchase invoice.
+- Stock entries and payment entries.
+- Perpetual inventory with moving-average valuation and double-entry ledger postings. Every voucher is checked to balance, and cancellation mirrors its postings exactly.
+- Permissions per module (`selling`, `buying`, `stock`, `accounts`) and four new ERP roles.
+- Financial and stock reports.
+- An ERP workspace in EKE-UI (`src/components/erp`). It is not yet linked from the navigation.
+
+Next slices, in order:
+
+1. Accounting depth: journal entries, fiscal years and period closing, cost centers, multiple currencies, tax templates.
+2. Stock depth: back-dated reposting, batch and serial numbers, reorder levels, stock reconciliation.
+3. Selling and buying depth: price lists, pricing rules, returns (credit and debit notes), delivery-note-based billing.
+4. Manufacturing: BOMs and work orders.
+5. HR and payroll.
+6. Searching ERP records from the knowledge agent, with the same access rules.
+
 ## Later extension — Graph retrieval
 
 Add Neo4j and a graph retriever only after the first release works. Every node and edge traversal must preserve document provenance and enforce the same access policy before returning graph evidence. Compare graph retrieval using the existing dataset and experiment runner.
