@@ -111,7 +111,21 @@ Still open:
 
 **Done when:** direct API calls, direct MCP calls, and agent calls give the same user the same accessible evidence; the agent cannot cite forbidden chunks or invent a citation.
 
-## Phase 5 — Dashboard, observability, and release
+## Phase 5 — Dashboard, observability, and release (implemented)
+
+Implemented:
+
+- Background evaluation runs: `POST /experiments/{id}/runs` with `background: true` queues a run, and the worker executes it. Status is available by polling or through server-sent events (`/runs/{id}/events`).
+- The queue is PostgreSQL (`SELECT … FOR UPDATE SKIP LOCKED` plus `LISTEN/NOTIFY`), not Redis. This deviates from the plan because ingestion already used a PostgreSQL job table, and it means one fewer service. Leases and attempt counters let another worker recover a run when its worker dies.
+- A trace for each search, chat and agent request, covering outcome, latency, tokens, chunk IDs and agent steps. Traces never hold document text.
+- `/traces` and `/observability/summary`. Organization scope needs `trace:read` and is audited. Other users' questions and chunk IDs the viewer may not read are redacted.
+- An evaluation dashboard in EKE-UI (`src/components/evaluation`): experiments, background runs with live status, a per-case comparison of two runs with access violations highlighted, and the request summary. It is built with React/Vite instead of Next.js to match the existing UI. It is not yet linked from the navigation.
+- Integration tests for background runs and trace visibility.
+
+Still open:
+
+- Linking the dashboard into the UI navigation.
+- Prompt-injection and index-filter regression suites beyond the existing access-parity tests.
 
 **Build**
 

@@ -2,7 +2,7 @@
 
 **Enterprise Knowledge EvalOps** is a platform under development for building, securing and evaluating AI assistants over enterprise documents. It compares retrieval and agent approaches while enforcing access rules wherever knowledge is read or exposed.
 
-> **Status:** Phases 2–4 (retrieval, evaluation, agent) are implemented; production authentication from Phase 1 and the Phase 5 dashboard remain. The API supports demo identity, permission-aware document reads, keyword search with cited extractive answers, image OCR and audit records. An MCP server exposes these as tools that act for the signed-in user. The OCR workspace converts PDFs and images through the Markdown API. The GPU Compose override enables local MinerU inference. Retrieval experiments run the demo dataset with `uv run eke-ops-eval` and report Recall@K, MRR, nDCG, citation quality and access violations. Search supports keyword, dense (Qdrant with local fastembed embeddings) and hybrid retrieval, and every dense candidate is rechecked against the access policy. A bounded knowledge agent (`/agent/ask`, MCP `ask_agent`) answers multi-part questions and may cite only evidence its tools returned for the user. Production authentication and an evaluation dashboard are planned. See [PLAN.md](PLAN.md) and [architecture.md](architecture.md).
+> **Status:** Phases 2–5 (retrieval, evaluation, agent, background runs, traces and the evaluation dashboard) are implemented; production authentication from Phase 1 remains. The API supports demo identity, permission-aware document reads, keyword search with cited extractive answers, image OCR and audit records. An MCP server exposes these as tools that act for the signed-in user. The OCR workspace converts PDFs and images through the Markdown API. The GPU Compose override enables local MinerU inference. Retrieval experiments run the demo dataset with `uv run eke-ops-eval` and report Recall@K, MRR, nDCG, citation quality and access violations. Search supports keyword, dense (Qdrant with local fastembed embeddings) and hybrid retrieval, and every dense candidate is rechecked against the access policy. A bounded knowledge agent (`/agent/ask`, MCP `ask_agent`) answers multi-part questions and may cite only evidence its tools returned for the user. Experiment runs can be queued for the worker. Every search, chat and agent request leaves an access-aware trace, and an evaluation dashboard compares runs per case. Production authentication is planned. See [PLAN.md](PLAN.md) and [architecture.md](architecture.md).
 
 ## Contents
 
@@ -554,13 +554,22 @@ The original feature IDs map to these phases:
 
 ### Evaluation
 
-Experiments run different retrieval and agent configurations against the same versioned dataset. Retrieval metrics (Recall@K, MRR, nDCG) and citation precision and recall are implemented; see [the backend README](EKE-Server/README.md#evaluation-and-experiments). Planned answer checks are correctness and faithfulness. Each run keeps its configuration, dataset version, evaluator version, latency, token usage and cost estimate.
+Experiments run different retrieval and agent configurations against the same versioned dataset. Retrieval metrics (Recall@K, MRR, nDCG) and citation precision and recall are implemented; see [the backend README](EKE-Server/README.md#evaluation-and-experiments). Answer correctness, key facts and faithfulness are checked lexically. Each run keeps its configuration, dataset version, evaluator version, latency, token usage and cost estimate.
 
 For access-controlled retrieval, Recall@K is measured against the **authorized relevant evidence** for that user, so a system does not lose credit for excluding documents the user may not see.
 
 ### Target demo
 
 Ask the same cross-functional question as an Engineering user, a Finance user and a user authorized for both. Compare the evidence each can access, the cited answers, and the audit and evaluation records. This shows both answer quality and the effect of access rules on retrieval.
+
+From a fresh checkout:
+
+1. Start the stack with Qdrant: copy the three `.env.example` files as in [Run the full stack](#run-the-full-stack-with-docker-compose), then run `docker compose -f compose.yaml -f EKE-Infra/compose.qdrant.yaml up --build -d`.
+2. Load the Atlas fixture as described in [Mock data](#mock-data).
+3. Build the vector index: `docker compose exec api eke-ops-index`.
+4. Sign in as each demo user (see [Accounts and tokens](#accounts-and-tokens)) and ask *"When is the Atlas pilot release, and what is its approved budget?"* through `POST /api/v1/agent/ask`. `user-eng` (Engineering) gets the release date, 15 March 2027, and is told the budget is not available. `user-fin` (Finance) gets the reverse. `user-cross` (both departments) gets both answers, each with its own citation. `user-other` (another project) gets an abstention.
+5. As an Evaluator or Organization Admin, compare configurations: `docker compose exec api eke-ops-eval` prints the table and exits non-zero on any access violation. Alternatively, start runs with `"background": true` and let the worker execute them.
+6. Compare two runs per case in the evaluation dashboard (`EvaluationDashboard` in EKE-UI), and inspect allowed and denied requests with `GET /api/v1/traces` and `GET /api/v1/observability/summary`.
 
 ## Contributing
 
