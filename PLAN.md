@@ -83,7 +83,24 @@ and database-enforced dataset immutability (runs detect changes through the chec
 
 **Done when:** one command runs all eight demo cases for dense and hybrid configurations, saves repeatable results, and reports both quality metrics and access violations. The `user-other` case expects no authorized evidence.
 
-## Phase 4 — Cited answers, MCP, and agent
+## Phase 4 — Cited answers, MCP, and agent (implemented)
+
+Implemented:
+
+- `POST /agent/ask`: a bounded LangGraph agent whose only tools are `search` and `read_document`, both running as the principal. Its tool and step budgets end every run with an explicit reason.
+- Citations from the run's evidence ledger only; invented labels become abstentions.
+- A model-free heuristic planner and JSON-action planners for OpenAI and the local SLM.
+- MCP tools `search` and `ask_agent`.
+- Lexical answer metrics (token F1, key facts, faithfulness, citation validity), plus token, cost and latency summaries. Each run records its pipeline, model and prompt version.
+- Integration tests: for each demo user, search, chat and the agent stay within that user's access, and the agent cites exactly the expected evidence.
+
+On the demo dataset, the heuristic agent reaches citation precision 1.0 and answer F1 0.86, against 0.33 and 0.31 for extractive RAG.
+
+Still open:
+
+- A model-based judge for paraphrased answers.
+- Running model planners in the evaluation suite with recorded prices.
+- An end-to-end MCP test against a live API.
 
 **Build**
 
