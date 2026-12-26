@@ -12,6 +12,7 @@
 - [Get started](#get-started)
   - [Run the UI on its own](#run-the-ui-on-its-own)
   - [Document and knowledge workflows](#document-and-knowledge-workflows)
+- [Chat load test](#chat-load-test)
 - [OCR libraries](#ocr-libraries)
 - [Demo authentication and document access](#demo-authentication-and-document-access)
 - [Mock data](#mock-data)
@@ -348,6 +349,37 @@ uv run eke-mcp-server
 ```
 
 Or serve several users over streamable HTTP at `http://127.0.0.1:8100/mcp`, each sending `Authorization: Bearer <token>`: set `EKE_MCP_TRANSPORT=streamable-http`, or run `docker compose up -d` in `EKE-MCP-Server/` next to the stack. See its README for client setup.
+
+## Chat load test
+
+On December 26, 2026, the client sent authenticated requests to `POST /api/v1/chat/ask` over loopback on an Intel Core i7-13620H running WSL2. EKE-Server ran one Uvicorn worker with PostgreSQL 16.16. The local SLM used Qwen3-1.7B Q8_0 with four CPU threads and one inference slot.
+
+The client repeated the Atlas budget question using one account, keyword retrieval and the demo dataset of 12 documents and 20 chunks. Each client sent its next request as soon as its previous request finished. A valid response returned HTTP 200 with the requested answer mode and cited the expected budget chunk. For the SLM, the answer also had to contain the correct amount.
+
+**One-minute runs.** Each mode repeated its fastest error-free concurrency level from the shorter trials. Elapsed time includes the wait for outstanding replies. Throughput counts valid replies per elapsed second. The p95 column gives the 95th percentile of end-to-end latency for valid replies.
+
+| Mode | Concurrent requests | Elapsed (s) | Valid / sent | Valid msg/s | p95 (s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Extractive | 4 | 60.04 | 1,932/1,932 | 32.18 | 0.15 |
+| Local SLM | 4 | 64.80 | 50/50 | 0.77 | 5.42 |
+
+**Concurrency trials**
+
+| Mode | Concurrent requests | Elapsed (s) | Valid / sent | Valid msg/s | p95 (s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Extractive | 1 | 12.01 | 392/392 | 32.64 | 0.03 |
+| Extractive | 4 | 12.04 | 416/416 | 34.54 | 0.12 |
+| Extractive | 8 | 12.20 | 360/360 | 29.50 | 0.32 |
+| Extractive | 16 | 12.38 | 366/366 | 29.56 | 0.72 |
+| Extractive | 32 | 12.83 | 361/361 | 28.14 | 1.64 |
+| Local SLM | 1 | 18.91 | 15/15 | 0.79 | 1.33 |
+| Local SLM | 2 | 19.75 | 16/16 | 0.81 | 2.65 |
+| Local SLM | 4 | 22.08 | 18/18 | 0.82 | 5.41 |
+| Local SLM | 8 | 27.32 | 21/21 | 0.77 | 10.57 |
+
+These figures apply to a repeated question on a small dataset with a warmed model. OpenAI capacity remains unmeasured. Its single probe returned HTTP 503 from EKE-Server after the provider returned HTTP 429 with `credit_balance_exhausted`.
+
+Download the per-request timings, status codes and run summaries for the [local SLM](docs/benchmarks/chat-slm-2026-12-26.zip) and [extractive and OpenAI tests](docs/benchmarks/chat-load-2026-12-26.zip).
 
 ## OCR libraries
 
